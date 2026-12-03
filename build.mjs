@@ -20,3 +20,6 @@ await Promise.all([
   writeFile('public/published-quizzes.json', JSON.stringify({environment: 'testing-only', quizzes: dates}) + '\n')
 ]);
 console.log(`Built testing-only Pages artifact with ${unlocked} released quizzes`);
+
+await mkdir('public/certificate-json-check', {recursive: true});
+await Promise.all(['index.html', 'check.js'].map(file => copyFile(`certificate-json-check/${file}`, `public/certificate-json-check/${file}`)));
