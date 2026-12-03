@@ -23,3 +23,19 @@ console.log(`Built testing-only Pages artifact with ${unlocked} released quizzes
 
 await mkdir('public/certificate-json-check', {recursive: true});
 await Promise.all(['index.html', 'check.js'].map(file => copyFile(`certificate-json-check/${file}`, `public/certificate-json-check/${file}`)));
+
+try {
+  const target = "https://script.google.com/macros/s/AKfycbyVuyo9txOmlOoCPPnzcM3I1gVoQXplDb7xulTIih4G-QG8GI1j_FiaoE5anJzrQBFFXQ/exec";
+  const origin = 'https://akshayksharmaofficial.github.io';
+  const first = await fetch(target, {method:'POST', body:'AKS-20000101-QQQ234', headers:{Origin:origin}, redirect:'manual', signal:AbortSignal.timeout(12000)});
+  const location = first.headers.get('location');
+  console.log('Anonymous certificate POST:', first.status, 'CORS:', first.headers.get('access-control-allow-origin'), 'redirect host:', location ? new URL(location).hostname : '(none)');
+  if (location && new URL(location).origin === 'https://script.googleusercontent.com') {
+    const last = await fetch(location, {headers:{Origin:'null'}, redirect:'manual', signal:AbortSignal.timeout(12000)});
+    console.log('Anonymous JSON hop:', last.status, 'CORS:', last.headers.get('access-control-allow-origin'), 'type:', last.headers.get('content-type'));
+    if ((last.headers.get('content-type') || '').includes('application/json')) {
+      const answer = await last.json();
+      console.log('Unknown ID rejected:', answer.status === 404 && answer.body?.valid === false);
+    }
+  }
+} catch (error) { console.log('Certificate HTTP probe failed:', error.name, error.cause?.code ?? ''); }
