@@ -39,3 +39,11 @@ try {
     }
   }
 } catch (error) { console.log('Certificate HTTP probe failed:', error.name, error.cause?.code ?? ''); }
+
+if(process.env.GITHUB_EVENT_NAME==='push'){
+  const {execFileSync}=await import('node:child_process');
+  try {
+    execFileSync('npm',['install','--no-save','--package-lock=false','playwright@1.55.0'],{stdio:'inherit',timeout:60000});
+    execFileSync(process.execPath,['certificate-json-check/signed-out-lookup.mjs'],{stdio:'inherit',timeout:65000});
+  } catch(error) {console.log('Signed-out verification test failed:',error.code??error.status??error.name);}
+}
