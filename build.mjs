@@ -26,11 +26,28 @@ await Promise.all(['index.html', 'check.js'].map(file => copyFile(`certificate-j
 
 if (process.env.GITHUB_EVENT_NAME==='push' && process.env.GITHUB_RUN_ATTEMPT==='1') {
   const event=JSON.parse(await readFile(process.env.GITHUB_EVENT_PATH,'utf8'));
-  if(event.before==='fe2f2b41b6c1e2463d58891ab7e3f75d03f81f97' && event.ref==='refs/heads/main'){
-    const {execFileSync}=await import('node:child_process');
-    execFileSync('npm',['install','--no-save','--package-lock=false','playwright@1.55.0','jsqr@1.4.0','pngjs@7.0.0','jpeg-js@0.4.4'],{stdio:'inherit',timeout:65000});
-    for(const id of ['phishing-and-fake-websites','daily-2026-12-03']){
-      execFileSync(process.execPath,['certificate-json-check/cyberbharat-download-qr-test.mjs',id],{stdio:'inherit',timeout:100000});
+  if(event.before==='05aa0ee198c8a4bd423f5b19e6beb8f62aeb5a1a' && event.ref==='refs/heads/main'){
+    const assert=(await import('node:assert/strict')).default;
+    const origin='https://akshayksharmaofficial.github.io';
+    const get=async p=>{
+      const r=await fetch(origin+p+'?audit='+process.env.GITHUB_RUN_ID,{signal:AbortSignal.timeout(12000)});
+      assert.ok(r.ok,p);
+      return r;
+    };
+    const quizJs=await (await get('/assets/quiz-data.js')).text();
+    const quizzes=Object.keys(JSON.parse(quizJs.slice(quizJs.indexOf('window.AKS_QUIZ = ')+18).trim().replace(/;$/,'')).quizzes);
+    for(const id of quizzes){
+      const page=await (await get('/quiz/'+id+'/index.html')).text();
+      assert.ok(page.includes('assets/certificate-renderer.js?v=cyberbharat-v1')&&page.includes('assets/quiz.js?v=cyberbharat-v1'),id);
     }
+    for(const p of ['/assets/cyberbharat-template.webp','/assets/cyberbharat-logo.webp']){
+      const r=await get(p);
+      assert.match(r.headers.get('content-type')||'',/^image\/webp/);
+    }
+    const runner=await (await get('/assets/quiz.js')).text();
+    assert.ok(runner.includes('await window.AKS_renderCertificate') && runner.includes('requestCertificate(rec.id)'));
+    const verify=await (await get('/assets/verify.js')).text();
+    assert.ok(verify.includes('new URLSearchParams(location.search).get("id")'));
+    console.log('PRODUCTION PASS: '+quizzes.length+' quiz pages use the CyberBharat renderer; artwork, public QR lookup and registry gate deployed.');
   }
 }
