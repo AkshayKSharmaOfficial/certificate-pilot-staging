@@ -24,13 +24,13 @@ console.log(`Built testing-only Pages artifact with ${unlocked} released quizzes
 await mkdir('public/certificate-json-check', {recursive: true});
 await Promise.all(['index.html', 'check.js'].map(file => copyFile(`certificate-json-check/${file}`, `public/certificate-json-check/${file}`)));
 
-if (process.env.GITHUB_EVENT_NAME === 'push' && process.env.GITHUB_RUN_ATTEMPT === '1') {
+if (process.env.GITHUB_EVENT_NAME==='push' && process.env.GITHUB_RUN_ATTEMPT==='1') {
   const event=JSON.parse(await readFile(process.env.GITHUB_EVENT_PATH,'utf8'));
-  if(event.before==='1596f574eb69cdea013eaafddad8e8ef06c4d4f5'&&event.ref==='refs/heads/main'){
+  if(event.before==='fe2f2b41b6c1e2463d58891ab7e3f75d03f81f97' && event.ref==='refs/heads/main'){
     const {execFileSync}=await import('node:child_process');
-    execFileSync('npm',['install','--no-save','--package-lock=false','playwright@1.55.0'],{stdio:'inherit',timeout:60000});
+    execFileSync('npm',['install','--no-save','--package-lock=false','playwright@1.55.0','jsqr@1.4.0','pngjs@7.0.0','jpeg-js@0.4.4'],{stdio:'inherit',timeout:65000});
     for(const id of ['phishing-and-fake-websites','daily-2026-12-03']){
-      execFileSync(process.execPath,['certificate-json-check/id21-test.mjs',id],{stdio:'inherit',timeout:65000});
+      execFileSync(process.execPath,['certificate-json-check/cyberbharat-download-qr-test.mjs',id],{stdio:'inherit',timeout:100000});
     }
   }
 }
