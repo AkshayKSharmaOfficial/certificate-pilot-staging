@@ -26,11 +26,11 @@ await Promise.all(['index.html', 'check.js'].map(file => copyFile(`certificate-j
 
 if (process.env.GITHUB_EVENT_NAME === 'push' && process.env.GITHUB_RUN_ATTEMPT === '1') {
   const event = JSON.parse(await readFile(process.env.GITHUB_EVENT_PATH,'utf8'));
-  if (event.before === '7ed5f805bf92da78b57bb19e4efebcc5ef513ee0' && event.ref === 'refs/heads/main') {
+  if (event.before === '9b56ae52e860698c1f26f75b7c607de09c10fb28' && event.ref === 'refs/heads/main') {
     const assert = (await import('node:assert/strict')).default;
     const site = 'https://akshayksharmaofficial.github.io';
     const get = async p => {
-      const r = await fetch(site+p,{headers:{'Cache-Control':'no-cache'},signal:AbortSignal.timeout(12000)});
+      const r = await fetch(site+p+(p.includes('?')?'&':'?')+'audit='+process.env.GITHUB_RUN_ID,{headers:{'Cache-Control':'no-cache'},signal:AbortSignal.timeout(12000)});
       assert.ok(r.ok, 'Production response failed for '+p);
       return r.text();
     };
