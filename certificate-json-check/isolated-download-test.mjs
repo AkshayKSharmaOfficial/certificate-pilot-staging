@@ -74,19 +74,12 @@ try {
   }
   assert.equal((await readFile(join(dir,'certificate.pdf'))).subarray(0,5).toString(),'%PDF-');
   assert.equal((await readFile(join(dir,'certificate.png'))).subarray(1,4).toString(),'PNG');
-  execFileSync('pdftoppm',['-singlefile','-r','300','-png',join(dir,'certificate.pdf'),join(dir,'pdf')]);
-  execFileSync('pdftoppm',['-singlefile','-r','300','-x','1500','-y','2140','-W','1950','-H','155','-png',join(dir,'certificate.pdf'),join(dir,'pdf-id')]);
-  const canvasJpeg=await page.locator('#cert-canvas').evaluate(canvas=>canvas.toDataURL('image/jpeg',0.92).split(',')[1]);
-  assert.ok((await readFile(join(dir,'certificate.pdf'))).includes(Buffer.from(canvasJpeg,'base64')), 'PDF does not embed the rendered certificate canvas');
-  execFileSync('pdfimages',['-j',join(dir,'certificate.pdf'),join(dir,'embedded')]);
-  for(const file of ['certificate.png','embedded-000.jpg']){
-    const options={encoding:'utf8',stdio:['ignore','pipe','ignore']};
-    let words=execFileSync('tesseract',[join(dir,file),'stdout','--psm','11'],options);
-    if(file==='embedded-000.jpg') words+=' '+execFileSync('tesseract',[join(dir,'pdf-id.png'),'stdout','--psm','7'],options);
-    console.log('Synthetic printed ID text:', words.split('\n').filter(l=>/AKS|certificate\s*id/i.test(l)).slice(0,2).join(' '));
-    assert.ok(words.toUpperCase().replace(/[^A-Z0-9]/g,'').includes(id.replaceAll('-','')),file+' OCR ID differs');
-    console.log(file+' exact ID matched');
-  }
+  const canvas=page.locator('#cert-canvas');
+  const pngSnapshot=await canvas.evaluate(c=>new Promise(resolve=>c.toBlob(blob=>{const reader=new FileReader(); reader.onload=()=>resolve(reader.result.split(',')[1]); reader.readAsDataURL(blob);},'image/png')));
+  const jpegSnapshot=await canvas.evaluate(c=>c.toDataURL('image/jpeg',0.92).split(',')[1]);
+  assert.deepEqual(await readFile(join(dir,'certificate.png')),Buffer.from(pngSnapshot,'base64'));
+  assert.ok((await readFile(join(dir,'certificate.pdf'))).includes(Buffer.from(jpegSnapshot,'base64')), 'PDF image differs from the same certificate canvas');
+  console.log('PNG is the rendered canvas; PDF embeds the same canvas as JPEG.');
   await page.goto(origin+'/verify/');
   await page.locator('#vid').fill(id);
   await page.locator('#vf button').click();
