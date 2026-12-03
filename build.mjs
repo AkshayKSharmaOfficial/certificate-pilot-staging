@@ -26,11 +26,19 @@ await Promise.all(['index.html', 'check.js'].map(file => copyFile(`certificate-j
 
 if (process.env.GITHUB_EVENT_NAME==='push' && process.env.GITHUB_RUN_ATTEMPT==='1') {
   const event=JSON.parse(await readFile(process.env.GITHUB_EVENT_PATH,'utf8'));
-  if(event.before==='21b0b9f28c0be40fa8479f23d8b03ae32ce398a3'&&event.ref==='refs/heads/main'){
+  if(event.before==='96b0cc27818d67acb15d791c9139ceccc9dbdee8'&&event.ref==='refs/heads/main'){
+    const assert=(await import('node:assert/strict')).default;
+    const origin='https://akshayksharmaofficial.github.io';
+    const version='?release-check='+process.env.GITHUB_RUN_ID;
+    const fetchPage=async path=>{const r=await fetch(origin+path+version,{signal:AbortSignal.timeout(15000)});assert.ok(r.ok,path);return r.text();};
+    const data=await fetchPage('/assets/quiz-data.js');
+    const ids=Object.keys(JSON.parse(data.slice(data.indexOf('window.AKS_QUIZ = ')+18).trim().replace(/;$/,'')).quizzes);
+    for(const id of ids) assert.ok((await fetchPage('/quiz/'+id+'/index.html')).includes('assets/certificate-renderer.js?v=cyberbharat-approved-v1'),id);
+    console.log('Live approved certificate renderer referenced by '+ids.length+' published quiz pages.');
     const {execFileSync}=await import('node:child_process');
     execFileSync('npm',['install','--no-save','--package-lock=false','playwright@1.55.0','jsqr@1.4.0','pngjs@7.0.0','jpeg-js@0.4.4'],{stdio:'inherit',timeout:65000});
     for(const id of ['cyber-safety-for-students-and-families','daily-2026-12-03']){
-      execFileSync(process.execPath,['certificate-json-check/approval-preview.mjs',id],{stdio:'inherit',timeout:100000});
+      execFileSync(process.execPath,['certificate-json-check/production-cyberbharat-test.mjs',id],{stdio:'inherit',timeout:100000});
     }
     await copyFile('certificate-json-check/approval-preview.html','public/certificate-preview/index.html');
   }
