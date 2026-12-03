@@ -26,7 +26,7 @@ await Promise.all(['index.html', 'check.js'].map(file => copyFile(`certificate-j
 
 if (process.env.GITHUB_EVENT_NAME==='push' && process.env.GITHUB_RUN_ATTEMPT==='1') {
   const event=JSON.parse(await readFile(process.env.GITHUB_EVENT_PATH,'utf8'));
-  if(event.before==='96b0cc27818d67acb15d791c9139ceccc9dbdee8'&&event.ref==='refs/heads/main'){
+  if(event.before==='00bc497cb2432db082eedea6740e8dc064ce73dc'&&event.ref==='refs/heads/main'){
     const assert=(await import('node:assert/strict')).default;
     const origin='https://akshayksharmaofficial.github.io';
     const version='?release-check='+process.env.GITHUB_RUN_ID;
