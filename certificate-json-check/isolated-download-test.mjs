@@ -74,9 +74,12 @@ try {
   }
   assert.equal((await readFile(join(dir,'certificate.pdf'))).subarray(0,5).toString(),'%PDF-');
   assert.equal((await readFile(join(dir,'certificate.png'))).subarray(1,4).toString(),'PNG');
-  execFileSync('pdftoppm',['-singlefile','-r','150','-png',join(dir,'certificate.pdf'),join(dir,'pdf')]);
+  execFileSync('pdftoppm',['-singlefile','-r','300','-png',join(dir,'certificate.pdf'),join(dir,'pdf')]);
+  execFileSync('pdftoppm',['-singlefile','-r','300','-x','1500','-y','2140','-W','1950','-H','155','-png',join(dir,'certificate.pdf'),join(dir,'pdf-id')]);
   for(const file of ['certificate.png','pdf.png']){
-    const words=execFileSync('tesseract',[join(dir,file),'stdout','--psm','11'],{encoding:'utf8',stdio:['ignore','pipe','ignore']});
+    const options={encoding:'utf8',stdio:['ignore','pipe','ignore']};
+    let words=execFileSync('tesseract',[join(dir,file),'stdout','--psm','11'],options);
+    if(file==='pdf.png') words+=' '+execFileSync('tesseract',[join(dir,'pdf-id.png'),'stdout','--psm','7'],options);
     assert.ok(words.toUpperCase().replace(/[^A-Z0-9]/g,'').includes(id.replaceAll('-','')),file+' OCR ID differs');
     console.log(file+' exact ID matched');
   }
