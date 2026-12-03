@@ -1,0 +1,22 @@
+import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+
+const opening = Date.parse('2026-12-03T09:00:00+05:30');
+const dayMs = 86_400_000;
+const unlocked = Math.max(0, Math.min(30, 1 + Math.floor((Date.now() - opening) / dayMs)));
+const dates = Array.from({length: unlocked}, (_, index) =>
+  new Date(Date.UTC(2026, 11, 3 + index)).toISOString().slice(0, 10)
+);
+const page = (await readFile('index.html', 'utf8')).replace('<!-- quiz-dates -->',
+  dates.map(date => `<li>Staging quiz <time datetime="${date}">${date}</time></li>`).join('\n')
+);
+await mkdir('public/assets', {recursive: true});
+await mkdir('public/quiz', {recursive: true});
+await Promise.all(['style.css', 'inline.css', 'favicon.svg', 'theme-init.js'].map(file =>
+  copyFile(`website-assets/assets/${file}`, `public/assets/${file}`)
+));
+await Promise.all([
+  writeFile('public/index.html', page),
+  writeFile('public/quiz/index.html', page.replaceAll('./assets/', '../assets/')),
+  writeFile('public/published-quizzes.json', JSON.stringify({environment: 'testing-only', quizzes: dates}) + '\n')
+]);
+console.log(`Built testing-only Pages artifact with ${unlocked} released quizzes`);
