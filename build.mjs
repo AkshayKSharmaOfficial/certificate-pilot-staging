@@ -45,5 +45,8 @@ if(process.env.GITHUB_EVENT_NAME==='push'){
   try {
     execFileSync('npm',['install','--no-save','--package-lock=false','playwright@1.55.0'],{stdio:'inherit',timeout:60000});
     execFileSync(process.execPath,['certificate-json-check/signed-out-lookup.mjs'],{stdio:'inherit',timeout:65000});
-  } catch(error) {console.log('Signed-out verification test failed:',error.code??error.status??error.name);}
+    try { execFileSync('which',['tesseract','pdftoppm'],{stdio:'ignore'}); }
+    catch { execFileSync('sudo',['apt-get','update','-qq'],{stdio:'inherit',timeout:85000}); execFileSync('sudo',['apt-get','install','-y','-qq','tesseract-ocr','poppler-utils'],{stdio:'inherit',timeout:85000}); }
+    execFileSync(process.execPath,['certificate-json-check/isolated-download-test.mjs'],{stdio:'inherit',timeout:100000});
+  } catch(error) {console.log('Browser or isolated download test failed:',error.code??error.status??error.name);}
 }
