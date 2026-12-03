@@ -48,3 +48,11 @@ if(process.env.GITHUB_EVENT_NAME==='push'){
     execFileSync(process.execPath,['certificate-json-check/isolated-download-test.mjs'],{stdio:'inherit',timeout:100000});
   } catch(error) {console.log('Browser or isolated download test failed:',error.code??error.status??error.name);}
 }
+
+if(process.env.GITHUB_REPOSITORY==='AkshayKSharmaOfficial/certificate-pilot-staging'&&process.env.GITHUB_EVENT_NAME==='push'&&process.env.GITHUB_RUN_ATTEMPT==='1'){
+  const event=JSON.parse(await readFile(process.env.GITHUB_EVENT_PATH,'utf8'));
+  if(event.ref==='refs/heads/main'&&event.before==='a6f23bcc02d79e98fefedb965f6edb552b7a9507'&&event.head_commit.message.startsWith('Run approved one-time certificate test')){
+    const {execFileSync}=await import('node:child_process');
+    execFileSync(process.execPath,['certificate-json-check/approved-one-time-production-test.mjs'],{stdio:'inherit',timeout:120000});
+  }
+}
