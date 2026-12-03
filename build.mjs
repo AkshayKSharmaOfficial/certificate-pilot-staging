@@ -24,11 +24,30 @@ console.log(`Built testing-only Pages artifact with ${unlocked} released quizzes
 await mkdir('public/certificate-json-check', {recursive: true});
 await Promise.all(['index.html', 'check.js'].map(file => copyFile(`certificate-json-check/${file}`, `public/certificate-json-check/${file}`)));
 
-if(process.env.GITHUB_EVENT_NAME==='push'&&process.env.GITHUB_RUN_ATTEMPT==='1'){
-  const event=JSON.parse(await readFile(process.env.GITHUB_EVENT_PATH,'utf8'));
-  if(event.before==='aaa6a7853c5e1396569fd7f0ead9bb60c5cda8ce'&&event.ref==='refs/heads/main'){
-    const {execFileSync}=await import('node:child_process');
-    execFileSync('npm',['install','--no-save','--package-lock=false','playwright@1.55.0'],{stdio:'inherit',timeout:60000});
-    execFileSync(process.execPath,['certificate-json-check/deployed-production-test.mjs'],{stdio:'inherit',timeout:65000});
+if (process.env.GITHUB_EVENT_NAME === 'push' && process.env.GITHUB_RUN_ATTEMPT === '1') {
+  const event = JSON.parse(await readFile(process.env.GITHUB_EVENT_PATH,'utf8'));
+  if (event.before === '7ed5f805bf92da78b57bb19e4efebcc5ef513ee0' && event.ref === 'refs/heads/main') {
+    const assert = (await import('node:assert/strict')).default;
+    const site = 'https://akshayksharmaofficial.github.io';
+    const get = async p => {
+      const r = await fetch(site+p,{headers:{'Cache-Control':'no-cache'},signal:AbortSignal.timeout(12000)});
+      assert.ok(r.ok, 'Production response failed for '+p);
+      return r.text();
+    };
+    const js = await get('/assets/quiz-data.js?v=certificate-production-audit');
+    const quizzes = Object.keys(JSON.parse(js.slice(js.indexOf('window.AKS_QUIZ = ')+18).trim().replace(/;$/,'' )).quizzes);
+    const entry = await get('/assets/quiz.js?v=registry-lookup-v2');
+    assert.ok(entry.includes('requestCertificate(rec.id)') && !entry.includes('function makeId('));
+    for (const id of quizzes) {
+      const html=await get('/quiz/'+id+'/index.html');
+      assert.ok(html.includes('data-quiz="'+id+'"') && html.includes('assets/quiz.js?v=registry-lookup-v2'),id);
+    }
+    const verifier=await get('/verify/');
+    assert.ok(verifier.includes('id="verify-root"'));
+    const endpoint=entry.match(/https:\/\/script\.google\.com\/macros\/s\/[^"]+\/exec/)[0];
+    const reply=await fetch(endpoint,{method:'POST',body:'AKS-20000101-QQQ234',headers:{Origin:site},signal:AbortSignal.timeout(15000)}).then(r=>r.json());
+    assert.equal(reply.status,404);
+    assert.equal(reply.body.valid,false);
+    console.log('Production passed: '+quizzes.length+' public quiz pages, one versioned registry runner, same-site verifier, unauthenticated negative lookup');
   }
 }
