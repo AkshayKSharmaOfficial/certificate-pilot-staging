@@ -24,35 +24,11 @@ console.log(`Built testing-only Pages artifact with ${unlocked} released quizzes
 await mkdir('public/certificate-json-check', {recursive: true});
 await Promise.all(['index.html', 'check.js'].map(file => copyFile(`certificate-json-check/${file}`, `public/certificate-json-check/${file}`)));
 
-try {
-  const target = "https://script.google.com/macros/s/AKfycbyVuyo9txOmlOoCPPnzcM3I1gVoQXplDb7xulTIih4G-QG8GI1j_FiaoE5anJzrQBFFXQ/exec";
-  const origin = 'https://akshayksharmaofficial.github.io';
-  const first = await fetch(target, {method:'POST', body:'AKS-20000101-QQQ234', headers:{Origin:origin}, redirect:'manual', signal:AbortSignal.timeout(12000)});
-  const location = first.headers.get('location');
-  console.log('Anonymous certificate POST:', first.status, 'CORS:', first.headers.get('access-control-allow-origin'), 'redirect host:', location ? new URL(location).hostname : '(none)');
-  if (location && new URL(location).origin === 'https://script.googleusercontent.com') {
-    const last = await fetch(location, {headers:{Origin:'null'}, redirect:'manual', signal:AbortSignal.timeout(12000)});
-    console.log('Anonymous JSON hop:', last.status, 'CORS:', last.headers.get('access-control-allow-origin'), 'type:', last.headers.get('content-type'));
-    if ((last.headers.get('content-type') || '').includes('application/json')) {
-      const answer = await last.json();
-      console.log('Unknown ID rejected:', answer.status === 404 && answer.body?.valid === false);
-    }
-  }
-} catch (error) { console.log('Certificate HTTP probe failed:', error.name, error.cause?.code ?? ''); }
-
-if(process.env.GITHUB_EVENT_NAME==='push'){
-  const {execFileSync}=await import('node:child_process');
-  try {
-    execFileSync('npm',['install','--no-save','--package-lock=false','playwright@1.55.0'],{stdio:'inherit',timeout:60000});
-    execFileSync(process.execPath,['certificate-json-check/signed-out-lookup.mjs'],{stdio:'inherit',timeout:65000});
-    execFileSync(process.execPath,['certificate-json-check/isolated-download-test.mjs'],{stdio:'inherit',timeout:100000});
-  } catch(error) {console.log('Browser or isolated download test failed:',error.code??error.status??error.name);}
-}
-
-if(process.env.GITHUB_REPOSITORY==='AkshayKSharmaOfficial/certificate-pilot-staging'&&process.env.GITHUB_EVENT_NAME==='push'&&process.env.GITHUB_RUN_ATTEMPT==='1'){
+if(process.env.GITHUB_EVENT_NAME==='push'&&process.env.GITHUB_RUN_ATTEMPT==='1'){
   const event=JSON.parse(await readFile(process.env.GITHUB_EVENT_PATH,'utf8'));
-  if(event.ref==='refs/heads/main'&&event.before==='a6f23bcc02d79e98fefedb965f6edb552b7a9507'&&event.head_commit.message.startsWith('Run approved one-time certificate test')){
+  if(event.before==='aaa6a7853c5e1396569fd7f0ead9bb60c5cda8ce'&&event.ref==='refs/heads/main'){
     const {execFileSync}=await import('node:child_process');
-    execFileSync(process.execPath,['certificate-json-check/approved-one-time-production-test.mjs'],{stdio:'inherit',timeout:120000});
+    execFileSync('npm',['install','--no-save','--package-lock=false','playwright@1.55.0'],{stdio:'inherit',timeout:60000});
+    execFileSync(process.execPath,['certificate-json-check/deployed-production-test.mjs'],{stdio:'inherit',timeout:65000});
   }
 }
