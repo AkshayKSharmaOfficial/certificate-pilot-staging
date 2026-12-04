@@ -26,7 +26,7 @@ await Promise.all(['index.html', 'check.js'].map(file => copyFile(`certificate-j
 
 if (process.env.GITHUB_EVENT_NAME==='push' && process.env.GITHUB_RUN_ATTEMPT==='1') {
  const event=JSON.parse(await readFile(process.env.GITHUB_EVENT_PATH,'utf8'));
- if(event.before==='bef18923a309ca8289956c00ed76749e81996d63' && event.ref==='refs/heads/main') {
+ if(event.before==='e7890066062bbc6064ab5799f0a1cbf86554320a' && event.ref==='refs/heads/main') {
   const {execFileSync}=await import('node:child_process');
   execFileSync('npm',['install','--no-save','--package-lock=false','playwright@1.55.0'],{stdio:'inherit',timeout:65000});
   for(const id of ['cyber-safety-for-students-and-families','daily-2026-12-03'])execFileSync(process.execPath,['timed-draft/test.mjs',id],{stdio:'inherit',timeout:100000});

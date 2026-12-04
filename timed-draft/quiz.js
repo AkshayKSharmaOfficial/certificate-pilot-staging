@@ -68,6 +68,8 @@
       "<li>" + b(["Your name and mobile number are saved when we issue a certificate. Verification shows the name, quiz, score and date. Your mobile number stays private.", "सर्टिफ़िकेट जारी करते समय आपका नाम और मोबाइल नंबर सेव होते हैं। सत्यापन में नाम, क्विज़, स्कोर और तारीख दिखते हैं। मोबाइल नंबर निजी रहता है।"]) + "</li>" +
       "<li>" + b(["You can retake the quiz as many times as you like.", "आप क्विज़ जितनी बार चाहें दोबारा दे सकते हैं।"]) + "</li>" +
       "</ul>" +
+      '<p class="quiz-fine">' + b(["You have 10 minutes. Leaving this tab or reloading resets the attempt.", "आपके पास 10 मिनट हैं। टैब बदलने या पेज रीलोड करने पर प्रयास रीसेट होगा।"]) + '</p>' +
+      (warning ? '<p class="quiz-err" role="status">' + b(warning) + '</p>' : '') +
       '<form id="quiz-start" novalidate>' +
       '<label for="quiz-name">' + b(["Your full name (printed on the certificate)", "आपका पूरा नाम (सर्टिफ़िकेट पर छपेगा)"]) + "</label>" +
       '<input id="quiz-name" type="text" maxlength="50" autocomplete="name" required>' +
