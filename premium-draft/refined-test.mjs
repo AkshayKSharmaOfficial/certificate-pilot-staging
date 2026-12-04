@@ -14,7 +14,7 @@ const paths={
   '/assets/NotoSansDevanagari-Regular.ttf':['assets/NotoSansDevanagari-Regular.ttf','font/ttf'],
 };
 const browser=await chromium.launch({channel:'chrome'});
-const output='public/premium-refined';
+const output='public/premium-floating';
 await mkdir(output,{recursive:true});
 try {
   const context=await browser.newContext();
@@ -65,15 +65,34 @@ try {
         });
         assert.ok(layout.scroll<=width,lang+' '+theme+' '+size+' document overflow '+layout.scroll);
         assert.ok(layout.card.left>=0&&layout.card.right<=width&&layout.nav.right<=width&&layout.footer.right<=width);
-        assert.ok(layout.switchBeforeBrand, 'Theme switch overlaps branding');
+        const safe=await page.evaluate(()=>{
+          const s=document.querySelector('#theme-switch'), box=s.getBoundingClientRect();
+          if(getComputedStyle(s).position!=='fixed'||Math.abs(innerWidth-box.right-16)>1||Math.abs(innerHeight-box.bottom-16)>1)return false;
+          for(const action of document.querySelectorAll('.cv-actions button')){
+            action.scrollIntoView({block:'end',behavior:'instant'});
+            const a=action.getBoundingClientRect();
+            if(a.bottom>s.getBoundingClientRect().top||!action.contains(document.elementFromPoint(a.right-10,a.top+a.height/2)))return false;
+          }
+          return scrollY>0 && Math.abs(box.top-s.getBoundingClientRect().top)<1;
+        });
+        assert.ok(safe,'Fixed positioning or action clearance failed: '+lang+' '+theme+' '+size);
+        await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
         if(width<=390) assert.ok(layout.buttons.every(w=>Math.abs(w-layout.actionWidth)<2),'Mobile buttons not full width');
         if(size==='desktop'||size==='mobile')await page.screenshot({path:output+'/'+lang+'-'+theme+'-'+size+'.png',fullPage:true,animations:'disabled'});
       }
     }
   }
+  for(const theme of ['dark','mix','light']){
+    await page.locator('[data-theme-set="'+theme+'"]').click();
+    await page.goto(origin+'/research/index.html');
+    assert.equal(await page.locator('[data-theme-set="'+theme+'"]').getAttribute('aria-pressed'),'true');
+    await page.goto(origin+'/verify/?id='+id);
+    await page.locator('.cv-card').waitFor();
+    assert.equal(await page.locator('[data-theme-set="'+theme+'"]').getAttribute('aria-pressed'),'true');
+  }
   historical=true;
   await page.reload();
   await page.locator('.cv-card').waitFor();
   assert.equal(await page.locator('.cv-signatory').count(),0);
-  console.log('PASS: all three themes, English and loaded Hindi, 320/390/1280/1366 widths, no overflow or overlap, and registry-only signatory.');
+  console.log('PASS: all three themes, English and loaded Hindi, 320/390/1280/1366 widths, no document overflow, fixed bottom-right behavior, reachable buttons and shared theme settings, and registry-only signatory.');
 } finally { await browser.close(); }

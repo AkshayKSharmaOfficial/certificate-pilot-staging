@@ -26,10 +26,10 @@ await Promise.all(['index.html', 'check.js'].map(file => copyFile(`certificate-j
 
 if (process.env.GITHUB_EVENT_NAME==='push' && process.env.GITHUB_RUN_ATTEMPT==='1') {
  const event=JSON.parse(await readFile(process.env.GITHUB_EVENT_PATH,'utf8'));
- if(event.before==='c715106fe21a9fa59952e8f93fb98b6fdf53701a' && event.ref==='refs/heads/main'){
+ if(event.before==='2fd7c555465ca6130e21cb092392db247c90a3fa' && event.ref==='refs/heads/main'){
   const {execFileSync}=await import('node:child_process');
   execFileSync('npm',['install','--no-save','--package-lock=false','playwright@1.55.0'],{stdio:'inherit',timeout:65000});
   execFileSync(process.execPath,['premium-draft/refined-test.mjs'],{stdio:'inherit',timeout:120000});
-  await copyFile('premium-draft/refined-gallery.html','public/premium-refined/index.html');
+  await copyFile('premium-draft/refined-gallery.html','public/premium-floating/index.html');
  }
 }

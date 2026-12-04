@@ -19,15 +19,6 @@
   min-inline-size: 0;
 }
 .certificate-verification-page .site-footer .brand { white-space: normal; }
-.verification-theme { display: flex; justify-content: flex-end; margin: 0 0 1rem; }
-.certificate-verification-page .verification-theme .theme-switch {
-  position: static;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  max-inline-size: 100%;
-}
-.certificate-verification-page .verification-theme .theme-switch button span { display: inline; }
 
 .cv-card .cv-brand, .cv-card .cv-verified {
   flex-direction: column;
@@ -57,8 +48,9 @@
   .certificate-verification-page .header-inner .nav ul { min-inline-size: 0; flex-wrap: wrap; justify-content: flex-end; }
 }
 @media (max-width: 600px) {
-  .verification-theme { justify-content: center; }
   .cv-card .cv-id, .cv-card .cv-date { grid-column: 1 / -1; }
   .cv-card .cv-actions { display: grid; grid-template-columns: minmax(0, 1fr); }
   .cv-card .cv-actions button { width: 100%; }
 }
+
+html:has(.certificate-verification-page) { scroll-padding-block-end: 5.25rem; }
