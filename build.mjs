@@ -26,7 +26,7 @@ await Promise.all(['index.html', 'check.js'].map(file => copyFile(`certificate-j
 
 if (process.env.GITHUB_EVENT_NAME==='push' && process.env.GITHUB_RUN_ATTEMPT==='1') {
  const event=JSON.parse(await readFile(process.env.GITHUB_EVENT_PATH,'utf8'));
- if(event.before==='6694c2f5070eb8511e90e3f0e1ba35e3c280a5e4'&&event.ref==='refs/heads/main'){
+ if(event.before==='b3b5650ec5c60656b89014a8f507affce54f9d67'&&event.ref==='refs/heads/main'){
   const {execFileSync}=await import('node:child_process');
   execFileSync('npm',['install','--no-save','--package-lock=false','playwright@1.55.0'],{stdio:'inherit',timeout:65000});
   execFileSync(process.execPath,['timed-draft/live-check.mjs'],{stdio:'inherit',timeout:180000});
