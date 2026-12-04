@@ -6,6 +6,12 @@
   if (!root) return;
 
   function getLang() { try { return localStorage.getItem("aks-lang") || "en"; } catch (e) { return "en"; } }
+  document.documentElement.lang = getLang() === "hi" ? "hi" : "en";
+  document.querySelectorAll(".lang-toggle button[data-lang]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      document.documentElement.lang = button.dataset.lang === "hi" ? "hi" : "en";
+    });
+  });
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function b(pair) {
     var l = getLang();
