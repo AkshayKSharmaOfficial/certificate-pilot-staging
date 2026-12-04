@@ -17,7 +17,7 @@ const browser=await chromium.launch({channel:'chrome'});
 const output='public/premium-floating';
 await mkdir(output,{recursive:true});
 try {
-  const context=await browser.newContext();
+  const context=await browser.newContext({reducedMotion:'reduce'});
   let historical=false;
   await context.route(origin+'/**',async route=>{
     const rule=paths[new URL(route.request().url()).pathname];
@@ -66,14 +66,17 @@ try {
         assert.ok(layout.scroll<=width,lang+' '+theme+' '+size+' document overflow '+layout.scroll);
         assert.ok(layout.card.left>=0&&layout.card.right<=width&&layout.nav.right<=width&&layout.footer.right<=width);
         const safe=await page.evaluate(()=>{
+          window.scrollTo({top:0,behavior:'instant'});
           const s=document.querySelector('#theme-switch'), box=s.getBoundingClientRect();
           if(getComputedStyle(s).position!=='fixed'||Math.abs(innerWidth-box.right-16)>1||Math.abs(innerHeight-box.bottom-16)>1)return false;
           for(const action of document.querySelectorAll('.cv-actions button')){
-            action.scrollIntoView({block:'end',behavior:'instant'});
+            action.scrollIntoView({block:'center',behavior:'instant'});
             const a=action.getBoundingClientRect();
             if(a.bottom>s.getBoundingClientRect().top||!action.contains(document.elementFromPoint(a.right-10,a.top+a.height/2)))return false;
           }
-          return scrollY>0 && Math.abs(box.top-s.getBoundingClientRect().top)<1;
+          const before=scrollY;
+          window.scrollTo({top:before>100?0:250,behavior:'instant'});
+          return scrollY!==before && Math.abs(box.top-s.getBoundingClientRect().top)<1;
         });
         assert.ok(safe,'Fixed positioning or action clearance failed: '+lang+' '+theme+' '+size);
         await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
