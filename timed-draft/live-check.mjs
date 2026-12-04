@@ -44,10 +44,17 @@ try {
     const accepted=page.waitForResponse(res=>res.url().startsWith('https://script.googleusercontent.com/')&&res.request().redirectedFrom()?.postData()?.includes('"action":"answer"'));
     await page.locator('.quiz-opt').first().click();
     assert.equal((await (await accepted).json()).status,200);
-    const canceled=page.waitForResponse(res=>res.url().startsWith('https://script.googleusercontent.com/')&&res.request().redirectedFrom()?.postData()?.includes('"action":"cancel"'));
     await page.evaluate(()=>{Object.defineProperty(document,'visibilityState',{configurable:true,value:'hidden'});document.dispatchEvent(new Event('visibilitychange'));});
     await page.getByText(/Attempt reset/).first().waitFor();
-    assert.equal((await (await canceled).json()).status,200);
+    const request=(await response).request().redirectedFrom();
+    let status;
+    for(let i=0;i<8;i++){
+      await new Promise(resolve=>setTimeout(resolve,1200));
+      const result=await fetch(request.url(),{method:'POST',body:JSON.stringify({action:'answer',input:{attempt:begin.body.token,quizId:id,index:1,choice:0}})});
+      status=(await result.json()).status;
+      if(status===403)break;
+    }
+    assert.equal(status,403,'Canceled attempt still accepted an answer');
     assert.equal(await page.locator('#quiz-timer').count(),0);
     console.log('Live '+id+': signed-out timer, answer accepted and restart confirmed; no issuance.');
   }
