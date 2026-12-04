@@ -52,9 +52,9 @@ try {
       await new Promise(resolve=>setTimeout(resolve,1200));
       const result=await fetch(request.url(),{method:'POST',body:JSON.stringify({action:'answer',input:{attempt:begin.body.token,quizId:id,index:1,choice:0}})});
       status=(await result.json()).status;
-      if(status===403)break;
+      if(status===409)break;
     }
-    assert.equal(status,403,'Canceled attempt still accepted an answer');
+    assert.equal(status,409,'Canceled attempt still accepted an answer');
     assert.equal(await page.locator('#quiz-timer').count(),0);
     console.log('Live '+id+': signed-out timer, answer accepted and restart confirmed; no issuance.');
   }
