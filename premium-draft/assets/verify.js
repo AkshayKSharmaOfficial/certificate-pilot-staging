@@ -66,19 +66,21 @@
           var unknown = hi ? "उपलब्ध नहीं" : "Unavailable";
           var score = Number.isInteger(j.score) ? String(j.score) + (j.total ? " / " + j.total : "") : unknown;
           var percentage = Number.isFinite(j.pct) ? j.pct + "%" : unknown;
-          var provenance = "";
+          var provenance = "", signatory = "";
           if (j.issuer === "CyberBharat") {
             provenance += field(["Issued by","जारीकर्ता"], j.issuer);
             if (j.signatory === "Akshay Kumar Sharma") {
-              provenance += field(["Authorized signatory","अधिकृत हस्ताक्षरकर्ता"], j.signatory);
-              if (j.signatoryRole) provenance += field(["Role","भूमिका"], j.signatoryRole);
+              var roles = typeof j.signatoryRole === "string" ? j.signatoryRole.split(/\s*·\s*/).filter(Boolean) : [];
+              signatory = '<section class="cv-signatory" aria-labelledby="cv-signatory-title">' +
+                '<h3 id="cv-signatory-title">' + b(["Authorized Signatory","अधिकृत हस्ताक्षरकर्ता"]) + '</h3><strong>' + esc(j.signatory) + '</strong>' +
+                roles.map(function (role) { return '<p>' + esc(role) + '</p>'; }).join("") + '</section>';
             }
           }
           out.innerHTML = '<article class="cv-card" aria-labelledby="cv-status">' +
             '<div class="cv-brand"><img src="'+esc(root.dataset.logo)+'" alt=""><div><strong>CyberBharat</strong><p>'+b(["A Cyber Awareness Initiative","एक साइबर जागरूकता पहल"])+'</p></div></div>' +
             '<div class="cv-verified"><svg aria-hidden="true" width="36" height="40" viewBox="0 0 36 40"><path d="M18 2 33 8v12c0 8-6 14-15 18C9 34 3 28 3 20V8z" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="m11 20 5 5 9-10" fill="none" stroke="currentColor" stroke-width="3"/></svg><div><h2 id="cv-status">'+b(["Verified Genuine Certificate","प्रमाणित असली सर्टिफ़िकेट"])+'</h2><p>'+b(["CyberBharat Official Certificate Registry","CyberBharat आधिकारिक सर्टिफ़िकेट रजिस्ट्री"])+'</p></div></div>' +
             '<dl class="cv-details">'+field(["Participant name","प्रतिभागी का नाम"],j.name,"cv-name")+field(["Quiz name","क्विज़ का नाम"],String(hi&&j.quizHi?j.quizHi:j.quiz).replace(/ - \d{4}-\d{2}-\d{2}$/,""),"cv-wide")+
-            field(["Score","स्कोर"],score,"cv-stat")+field(["Percentage","प्रतिशत"],percentage,"cv-stat")+field(["Issue date","जारी करने की तारीख"],fmtDate(j.date)||unknown)+field(["Certificate ID","सर्टिफ़िकेट ID"],j.id)+provenance+'</dl>' +
+            field(["Score","स्कोर"],score,"cv-stat")+field(["Percentage","प्रतिशत"],percentage,"cv-stat")+field(["Issue date","जारी करने की तारीख"],fmtDate(j.date)||unknown,"cv-date")+field(["Certificate ID","सर्टिफ़िकेट ID"],j.id,"cv-id")+provenance+'</dl>'+signatory +
             '<div class="cv-actions"><button type="button" id="cv-copy">'+b(["Copy Certificate ID","सर्टिफ़िकेट ID कॉपी करें"])+'</button><button type="button" id="cv-share">'+b(["Share Verification Link","सत्यापन लिंक साझा करें"])+'</button></div><p class="cv-feedback" role="status"></p></article>';
           var link = new URL("/verify/", location.origin);
           link.searchParams.set("id", j.id);

@@ -26,10 +26,10 @@ await Promise.all(['index.html', 'check.js'].map(file => copyFile(`certificate-j
 
 if (process.env.GITHUB_EVENT_NAME==='push' && process.env.GITHUB_RUN_ATTEMPT==='1') {
  const event=JSON.parse(await readFile(process.env.GITHUB_EVENT_PATH,'utf8'));
- if(event.before==='5a389a40ae0a0c6b747971236575f00f15aa020c' && event.ref==='refs/heads/main'){
+ if(event.before==='70a8f50ccdb7f772d24c14ec0661b595df0051bd' && event.ref==='refs/heads/main'){
   const {execFileSync}=await import('node:child_process');
-  execFileSync('npm',['install','--no-save','--package-lock=false','playwright@1.55.0','jsqr@1.4.0','pngjs@7.0.0','jpeg-js@0.4.4'],{stdio:'inherit',timeout:65000});
-  for(const id of ['cyber-safety-for-students-and-families','daily-2026-12-03']) execFileSync(process.execPath,['premium-draft/test.mjs',id],{stdio:'inherit',timeout:115000});
-  await copyFile('premium-draft/gallery.html','public/premium-preview/index.html');
+  execFileSync('npm',['install','--no-save','--package-lock=false','playwright@1.55.0'],{stdio:'inherit',timeout:65000});
+  execFileSync(process.execPath,['premium-draft/refined-test.mjs'],{stdio:'inherit',timeout:120000});
+  await copyFile('premium-draft/refined-gallery.html','public/premium-refined/index.html');
  }
 }

@@ -28,9 +28,9 @@
 <script src="../assets/theme-init.js"></script>
 <link rel="stylesheet" href="../assets/style.css">
 <link rel="stylesheet" href="../assets/inline.css">
-<link rel="stylesheet" href="../assets/certificate-verification.css?v=premium-v1">
+<link rel="stylesheet" href="../assets/certificate-verification.css?v=premium-v2">
 </head>
-<body>
+<body class="certificate-verification-page">
 <a class="skip-link" href="#main">Skip to main content</a>
 
 <div class="topbar">
@@ -75,6 +75,11 @@
   </div>
 </section>
 <div class="section"><div class="container quiz-wrap">
+  <div class="verification-theme"><div class="theme-switch" id="theme-switch" role="group" aria-label="Colour theme">
+  <button type="button" data-theme-set="dark" aria-pressed="true"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>Dark</span></button>
+  <button type="button" data-theme-set="mix" aria-pressed="false"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg><span>Mix</span></button>
+  <button type="button" data-theme-set="light" aria-pressed="false"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Light</span></button>
+</div></div>
   <div id="verify-root" data-logo="../assets/cyberbharat-logo.webp"></div>
   <noscript><p>Enable JavaScript to verify a certificate. सर्टिफ़िकेट सत्यापित करने के लिए JavaScript चालू करें।</p></noscript>
   <noscript><div class="notice warn"><p>Verification needs JavaScript to run.</p></div></noscript>
@@ -104,13 +109,9 @@
 
   </div>
 </footer>
-<div class="theme-switch" id="theme-switch" role="group" aria-label="Colour theme">
-  <button type="button" data-theme-set="dark" aria-pressed="true"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>Dark</span></button>
-  <button type="button" data-theme-set="mix" aria-pressed="false"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg><span>Mix</span></button>
-  <button type="button" data-theme-set="light" aria-pressed="false"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Light</span></button>
-</div>
+
 
 <script src="../assets/app.js" defer></script>
-<script src="../assets/verify.js?v=premium-v1" defer></script>
+<script src="../assets/verify.js?v=premium-v2" defer></script>
 </body>
 </html>
