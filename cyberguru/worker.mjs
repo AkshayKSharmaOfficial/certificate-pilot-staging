@@ -45,10 +45,24 @@ export default {
           messages.some((m,i)=>m?.role !== (i%2?'assistant':'user') || typeof m.content !== 'string' || !m.content.trim() || m.content.length > 800)) return reply(400,{error:'input'});
       const recent = messages.map(({role,content})=>({role,content:content.replace(/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|(?:\d[ -]?){6,}/g,'[redacted]')}));
       const notes = retrieve(recent.at(-1).content);
+      const digitalArrest = notes.some(note=>note.name === 'Ministry of Home Affairs · Digital arrest advisory');
+      const safety = digitalArrest ? ({
+        hi:'“डिजिटल अरेस्ट” एक ठगी है। कॉल काटें, पैसे न भेजें और स्वतंत्र रूप से आधिकारिक चैनल से पुष्टि करें।',
+        hinglish:'Digital arrest ek scam hai. Call kaat dein, paise na bhejein aur official channel se alag se verify karein.',
+        en:'Digital arrest is an impersonation scam. End the call, do not pay, and verify independently through an official channel.'
+      })[language === 'auto' ? (/[\u0900-\u097f]/u.test(recent.at(-1).content)?'hi':'en') : language] : '';
       const context = notes.map(note=>note.guidance).join('\n');
       const result = await env.AI.run(model, {messages:[{role:'system',content:rules+'\nAnswer in '+languages[language]+'. If curated context is present, accurately lead with the relevant fact from it. Use at most four short bullets and finish all sentences.\nCurated context:\n'+context},...recent],max_tokens:300,temperature:0.2});
-      const answer = result?.response?.replace(/(?:https?:\/\/|www\.)[^\s<>]+|\b(?:[a-z0-9-]+\.)+(?:com|org|in|net|gov|io)\b[^\s<>]*/gi,'[link removed]').trim();
-      if (!answer) return reply(503,{error:'unavailable'});
+      const generated = result?.response?.replace(/(?:https?:\/\/|www\.)[^\s<>]+|\b(?:[a-z0-9-]+\.)+(?:com|org|in|net|gov|io)\b[^\s<>]*/gi,'[link removed]').trim();
+      if (!generated) return reply(503,{error:'unavailable'});
+      // Digital-arrest claims cannot override the published advisory. Only
+      // retain model output if it explicitly identifies the reported scam
+      // and contains no claims of a legal or judicial digital process.
+      const contradicted = digitalArrest && (
+        !/scam|fraud|ठगी|धोखा|धोखाधड़ी/i.test(generated) ||
+        /court|judicial|legal procedure|lawful|legal measure|kanooni|कानूनी|अदालत|न्यायिक/i.test(generated)
+      );
+      const answer = safety ? (contradicted ? safety : safety+'\n\n'+generated) : generated;
       return reply(200,{answer,sources:notes.map(({name,url})=>({name,url}))});
     } catch {
       return reply(503,{error:'unavailable'});
