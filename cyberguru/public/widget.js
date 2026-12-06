@@ -46,7 +46,9 @@ small{display:block;padding:5px 12px;color:var(--muted);line-height:1.25}form in
   el('.close').onclick=()=>toggle(false);
   shadow.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden)toggle(false);});
   const bubble=(content,kind='')=>{const item=document.createElement('p');item.className='bubble '+kind;item.textContent=content;log.append(item);log.scrollTop=log.scrollHeight;return item;};
-  el('.clear').onclick=()=>{if(!busy){history=[];log.replaceChildren();input.focus();}};
+  const welcome = "Hello! नमस्ते 🙏\n\nमैं CyberGuru AI हूँ। मुझे Cyber Security Educator Akshay K. Sharma ने आपकी सहायता के लिए तैयार किया है।\n\nआप मुझसे Cyber Security और Cyber Awareness से संबंधित कोई भी सवाल पूछ सकते हैं।\n\nबताइए, मैं आपकी क्या सहायता कर सकता हूँ?";
+  bubble(welcome);
+  el('.clear').onclick=()=>{if(!busy){history=[];log.replaceChildren();bubble(welcome);input.focus();}};
   shadow.querySelectorAll('.suggest button').forEach(button=>button.onclick=()=>{input.value=button.textContent;input.focus();});
   el('form').onsubmit=async event=>{
     event.preventDefault();

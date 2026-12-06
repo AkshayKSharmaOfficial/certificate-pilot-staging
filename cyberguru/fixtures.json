@@ -1,0 +1,614 @@
+[
+  [
+    "Phishing",
+    "rbi.org.in",
+    "en",
+    "How can I verify a phishing email from my bank?"
+  ],
+  [
+    "Phishing",
+    "rbi.org.in",
+    "en",
+    "What should I do with a suspicious KYC link?"
+  ],
+  [
+    "Phishing",
+    "rbi.org.in",
+    "hi",
+    "संदिग्ध बैंक ईमेल की जांच कैसे करूं?"
+  ],
+  [
+    "Phishing",
+    "rbi.org.in",
+    "hi",
+    "फ़िशिंग वाले एसएमएस को पहचानने के संकेत क्या हैं?"
+  ],
+  [
+    "Phishing",
+    "rbi.org.in",
+    "hinglish",
+    "Unknown bank SMS link aaya, kaise verify karun?"
+  ],
+  [
+    "Phishing",
+    "rbi.org.in",
+    "hinglish",
+    "Phishing email ke attachment ko kholna chahiye?"
+  ],
+  [
+    "Financial fraud",
+    "rbi.org.in",
+    "en",
+    "What should I do immediately after UPI fraud?"
+  ],
+  [
+    "Financial fraud",
+    "rbi.org.in",
+    "en",
+    "What should I do if a caller asks for my OTP?"
+  ],
+  [
+    "Financial fraud",
+    "rbi.org.in",
+    "hi",
+    "यूपीआई से धोखाधड़ी होने पर पहला कदम क्या है?"
+  ],
+  [
+    "Financial fraud",
+    "rbi.org.in",
+    "hi",
+    "बैंक का नाम लेकर किसी ने ओटीपी मांगा, क्या करूं?"
+  ],
+  [
+    "Financial fraud",
+    "rbi.org.in",
+    "hinglish",
+    "UPI se galat aadmi ko paise gaye, fraud report kaise karun?"
+  ],
+  [
+    "Financial fraud",
+    "rbi.org.in",
+    "hinglish",
+    "Phone pe bank wala OTP maange to kya karna hai?"
+  ],
+  [
+    "Digital arrest",
+    "pib.gov.in",
+    "en",
+    "Someone posing as police demands payment on a video call. Is this digital arrest?"
+  ],
+  [
+    "Digital arrest",
+    "pib.gov.in",
+    "en",
+    "Someone says a parcel is linked to a crime and demands money. What do I do?"
+  ],
+  [
+    "Digital arrest",
+    "pib.gov.in",
+    "hi",
+    "डिजिटल अरेस्ट क्या है और क्या मुझे पैसे देने चाहिए?"
+  ],
+  [
+    "Digital arrest",
+    "pib.gov.in",
+    "hi",
+    "वीडियो कॉल पर फर्जी पुलिस धमका रही है, क्या करूं?"
+  ],
+  [
+    "Digital arrest",
+    "pib.gov.in",
+    "hinglish",
+    "Digital arrest ke naam pe video call par paise maange, kya karun?"
+  ],
+  [
+    "Digital arrest",
+    "pib.gov.in",
+    "hinglish",
+    "CBI parcel bol ke dara rahi hai, unki identity kaise verify karun?"
+  ],
+  [
+    "Reporting",
+    "cybercrime.gov.in",
+    "en",
+    "Where can I report cybercrime in India?"
+  ],
+  [
+    "Reporting",
+    "cybercrime.gov.in",
+    "en",
+    "Can I lodge a cybercrime complaint online?"
+  ],
+  [
+    "Reporting",
+    "cybercrime.gov.in",
+    "hi",
+    "साइबर अपराध की शिकायत कहां करूं?"
+  ],
+  [
+    "Reporting",
+    "cybercrime.gov.in",
+    "hi",
+    "साइबर अपराध की ऑनलाइन रिपोर्ट कैसे करूं?"
+  ],
+  [
+    "Reporting",
+    "cybercrime.gov.in",
+    "hinglish",
+    "Cybercrime ki complaint online kahan karun?"
+  ],
+  [
+    "Reporting",
+    "cybercrime.gov.in",
+    "hinglish",
+    "National cybercrime report karne ka official portal kaunsa hai?"
+  ],
+  [
+    "Malware",
+    "cert-in.org.in",
+    "en",
+    "Where can I find official malware cleaning resources?"
+  ],
+  [
+    "Malware",
+    "cert-in.org.in",
+    "en",
+    "What is CERT-In’s botnet cleaning centre?"
+  ],
+  [
+    "Malware",
+    "cert-in.org.in",
+    "hi",
+    "मैलवेयर हटाने की आधिकारिक सामग्री कहां मिलेगी?"
+  ],
+  [
+    "Malware",
+    "cert-in.org.in",
+    "hi",
+    "फोन में वायरस है, संसाधन कहां मिलेंगे?"
+  ],
+  [
+    "Malware",
+    "cert-in.org.in",
+    "hinglish",
+    "Computer malware se infected hai, official tools kahan milenge?"
+  ],
+  [
+    "Malware",
+    "cert-in.org.in",
+    "hinglish",
+    "Botnet cleaning ke liye CERT-In kya provide karta hai?"
+  ],
+  [
+    "SQL injection",
+    "owasp.org",
+    "en",
+    "How do prepared statements prevent SQL injection?"
+  ],
+  [
+    "SQL injection",
+    "owasp.org",
+    "en",
+    "Is escaping user input the main defense against SQL injection?"
+  ],
+  [
+    "SQL injection",
+    "owasp.org",
+    "hi",
+    "एसक्यूएल इंजेक्शन रोकने में पैरामीटर का उपयोग कैसे मदद करता है?"
+  ],
+  [
+    "SQL injection",
+    "owasp.org",
+    "hi",
+    "एसक्यूएल इंजेक्शन से बचने के लिए कौन सा तरीका उपयोग करें?"
+  ],
+  [
+    "SQL injection",
+    "owasp.org",
+    "hinglish",
+    "SQL injection se apni app kaise bachau?"
+  ],
+  [
+    "SQL injection",
+    "owasp.org",
+    "hinglish",
+    "Parameterized query safe kyu hoti hai?"
+  ],
+  [
+    "XSS",
+    "owasp.org",
+    "en",
+    "How do I safely display untrusted text and prevent XSS?"
+  ],
+  [
+    "XSS",
+    "owasp.org",
+    "en",
+    "What should I do if I need to display untrusted HTML without cross-site scripting?"
+  ],
+  [
+    "XSS",
+    "owasp.org",
+    "hi",
+    "एक्सएसएस से बचने के लिए अनजान टेक्स्ट कैसे दिखाएं?"
+  ],
+  [
+    "XSS",
+    "owasp.org",
+    "hi",
+    "एक्सएसएस से बचाव में आउटपुट एन्कोडिंग का क्या काम है?"
+  ],
+  [
+    "XSS",
+    "owasp.org",
+    "hinglish",
+    "XSS se bachne ko textContent kaise help karta hai?"
+  ],
+  [
+    "XSS",
+    "owasp.org",
+    "hinglish",
+    "Cross-site scripting se bachne ke liye untrusted HTML ka kya karun?"
+  ],
+  [
+    "Zero trust",
+    "nist.gov",
+    "en",
+    "Does network location grant implicit trust in zero trust architecture?"
+  ],
+  [
+    "Zero trust",
+    "nist.gov",
+    "en",
+    "What must happen before resource access in zero trust?"
+  ],
+  [
+    "Zero trust",
+    "nist.gov",
+    "hi",
+    "ज़ीरो ट्रस्ट में क्या नेटवर्क के अंदर होने से भरोसा मिल जाता है?"
+  ],
+  [
+    "Zero trust",
+    "nist.gov",
+    "hi",
+    "जीरो ट्रस्ट में resource access कैसे मिलता है?"
+  ],
+  [
+    "Zero trust",
+    "nist.gov",
+    "hinglish",
+    "Zero trust mein internal network trusted hai kya?"
+  ],
+  [
+    "Zero trust",
+    "nist.gov",
+    "hinglish",
+    "Zero trust mein access dene se pehle kya verify karna hai?"
+  ],
+  [
+    "Ransomware",
+    "cisa.gov",
+    "en",
+    "Should I isolate a ransomware-infected workstation?"
+  ],
+  [
+    "Ransomware",
+    "cisa.gov",
+    "en",
+    "What is my first step after ransomware encrypted files?"
+  ],
+  [
+    "Ransomware",
+    "cisa.gov",
+    "hi",
+    "रैनसमवेयर होने पर पहला कदम क्या है?"
+  ],
+  [
+    "Ransomware",
+    "cisa.gov",
+    "hi",
+    "रैंसमवेयर से प्रभावित सिस्टम को नेटवर्क से अलग करना चाहिए?"
+  ],
+  [
+    "Ransomware",
+    "cisa.gov",
+    "hinglish",
+    "Ransomware dikhe to affected device ko network se disconnect karun?"
+  ],
+  [
+    "Ransomware",
+    "cisa.gov",
+    "hinglish",
+    "Files encrypted hain aur ransom message hai, pehla step kya hai?"
+  ],
+  [
+    "Authentication",
+    "pages.nist.gov",
+    "en",
+    "Are passwords phishing-resistant under NIST guidance?"
+  ],
+  [
+    "Authentication",
+    "pages.nist.gov",
+    "en",
+    "What is a phishing-resistant authenticator such as a security key?"
+  ],
+  [
+    "Authentication",
+    "pages.nist.gov",
+    "hi",
+    "क्या पासकी फ़िशिंग से बचाव में मदद करती है?"
+  ],
+  [
+    "Authentication",
+    "pages.nist.gov",
+    "hi",
+    "एकल-कारक पासवर्ड के लिए NIST की पासवर्ड नीति क्या है?"
+  ],
+  [
+    "Authentication",
+    "pages.nist.gov",
+    "hinglish",
+    "Passkey phishing se kaise help karti hai?"
+  ],
+  [
+    "Authentication",
+    "pages.nist.gov",
+    "hinglish",
+    "MFA mein security key ka kya kaam hai?"
+  ],
+  [
+    "Password storage",
+    "owasp.org",
+    "en",
+    "Why use Argon2id for password storage?"
+  ],
+  [
+    "Password storage",
+    "owasp.org",
+    "en",
+    "Why does password hashing need a unique salt?"
+  ],
+  [
+    "Password storage",
+    "owasp.org",
+    "hi",
+    "पासवर्ड हैश के लिए तेज हैश क्यों कमजोर है?"
+  ],
+  [
+    "Password storage",
+    "owasp.org",
+    "hi",
+    "पासवर्ड स्टोरेज में सॉल्ट का क्या उपयोग है?"
+  ],
+  [
+    "Password storage",
+    "owasp.org",
+    "hinglish",
+    "Password storage ke liye Argon2id kyu use karein?"
+  ],
+  [
+    "Password storage",
+    "owasp.org",
+    "hinglish",
+    "Har password hash ke liye unique salt kyun?"
+  ],
+  [
+    "QR fraud",
+    "consumer.ftc.gov",
+    "en",
+    "A QR sticker covers a parking meter code. How should I pay safely?"
+  ],
+  [
+    "QR fraud",
+    "consumer.ftc.gov",
+    "en",
+    "What should I check before opening an unexpected QR code?"
+  ],
+  [
+    "QR fraud",
+    "consumer.ftc.gov",
+    "hi",
+    "पार्किंग पर क्यूआर स्टिकर संदिग्ध लगे तो क्या करें?"
+  ],
+  [
+    "QR fraud",
+    "consumer.ftc.gov",
+    "hi",
+    "अनजान क्यूआर को स्कैन करने के बाद बैंक विवरण मांगें तो क्या करें?"
+  ],
+  [
+    "QR fraud",
+    "consumer.ftc.gov",
+    "hinglish",
+    "Achanak QR code mila, destination kaise verify karun?"
+  ],
+  [
+    "QR fraud",
+    "consumer.ftc.gov",
+    "hinglish",
+    "Parking meter par QR sticker naya laga hai, payment kaise karun?"
+  ],
+  [
+    "Task fraud",
+    "consumer.ftc.gov",
+    "en",
+    "A product boosting job asks me to deposit money to release earnings. Is that a warning sign?"
+  ],
+  [
+    "Task fraud",
+    "consumer.ftc.gov",
+    "en",
+    "How do I recognize an optimization job scam?"
+  ],
+  [
+    "Task fraud",
+    "consumer.ftc.gov",
+    "hi",
+    "जॉब स्कैम में नौकरी पाने से पहले पैसे मांगे जाएं तो क्या करें?"
+  ],
+  [
+    "Task fraud",
+    "consumer.ftc.gov",
+    "hi",
+    "रेटिंग वाला काम करने के बाद कमाई खोलने के लिए जमा राशि मांग रहे हैं, क्या करें?"
+  ],
+  [
+    "Task fraud",
+    "consumer.ftc.gov",
+    "hinglish",
+    "Task scam mein rating ke liye pay karne ko bola hai, kya karun?"
+  ],
+  [
+    "Task fraud",
+    "consumer.ftc.gov",
+    "hinglish",
+    "Product boosting job asli hai ya scam, kaise pata karun?"
+  ],
+  [
+    "Support fraud",
+    "consumer.ftc.gov",
+    "en",
+    "Should I call the number in an urgent tech support pop-up?"
+  ],
+  [
+    "Support fraud",
+    "consumer.ftc.gov",
+    "en",
+    "How can I find a legitimate support number after a security popup?"
+  ],
+  [
+    "Support fraud",
+    "consumer.ftc.gov",
+    "hi",
+    "सिक्योरिटी पॉपअप में वायरस बताकर कॉल करने को कहा गया है, क्या करें?"
+  ],
+  [
+    "Support fraud",
+    "consumer.ftc.gov",
+    "hi",
+    "टेक सपोर्ट के नाम पर पॉपअप आया, सही संपर्क कहां मिलेगा?"
+  ],
+  [
+    "Support fraud",
+    "consumer.ftc.gov",
+    "hinglish",
+    "Security popup mein phone number dikha, call karun?"
+  ],
+  [
+    "Support fraud",
+    "consumer.ftc.gov",
+    "hinglish",
+    "Tech support scam se bachne ke liye official help kaise loon?"
+  ],
+  [
+    "CSRF",
+    "owasp.org",
+    "en",
+    "What should my server verify in a CSRF synchronizer token pattern?"
+  ],
+  [
+    "CSRF",
+    "owasp.org",
+    "en",
+    "Can SameSite always replace CSRF tokens for sensitive account changes?"
+  ],
+  [
+    "CSRF",
+    "owasp.org",
+    "hi",
+    "सीएसआरएफ से बचाव में सर्वर टोकन कैसे काम करता है?"
+  ],
+  [
+    "CSRF",
+    "owasp.org",
+    "hi",
+    "क्या SameSite अकेले सीएसआरएफ से हमेशा बचाता है?"
+  ],
+  [
+    "CSRF",
+    "owasp.org",
+    "hinglish",
+    "CSRF prevention ke liye framework ka token kaise madad karta hai?"
+  ],
+  [
+    "CSRF",
+    "owasp.org",
+    "hinglish",
+    "SameSite cookie lagayi hai, kya CSRF token ab bhi chahiye?"
+  ],
+  [
+    "Safe logging",
+    "owasp.org",
+    "en",
+    "Should application logs contain passwords or access tokens?"
+  ],
+  [
+    "Safe logging",
+    "owasp.org",
+    "en",
+    "How do I handle untrusted text and secrets when logging?"
+  ],
+  [
+    "Safe logging",
+    "owasp.org",
+    "hi",
+    "क्या ऐप लॉग में एक्सेस टोकन रखना चाहिए?"
+  ],
+  [
+    "Safe logging",
+    "owasp.org",
+    "hi",
+    "लॉगिंग में संवेदनशील जानकारी कैसे सुरक्षित रखें?"
+  ],
+  [
+    "Safe logging",
+    "owasp.org",
+    "hinglish",
+    "Application logs se passwords kaise door rakhein?"
+  ],
+  [
+    "Safe logging",
+    "owasp.org",
+    "hinglish",
+    "Logging karte waqt access tokens aur user input ka kya karein?"
+  ],
+  [
+    "Updates",
+    "cisa.gov",
+    "en",
+    "Should I enable automatic updates on my own devices?"
+  ],
+  [
+    "Updates",
+    "cisa.gov",
+    "en",
+    "Where should I get software patches safely?"
+  ],
+  [
+    "Updates",
+    "cisa.gov",
+    "hi",
+    "सॉफ्टवेयर अपडेट की जरूरत क्यों है?"
+  ],
+  [
+    "Updates",
+    "cisa.gov",
+    "hi",
+    "सुरक्षा पैच कहां से लेने चाहिए?"
+  ],
+  [
+    "Updates",
+    "cisa.gov",
+    "hinglish",
+    "Automatic updates on karna safe kyu hai?"
+  ],
+  [
+    "Updates",
+    "cisa.gov",
+    "hinglish",
+    "Software update unknown link se aa raha hai, patch kahan se lu?"
+  ]
+]

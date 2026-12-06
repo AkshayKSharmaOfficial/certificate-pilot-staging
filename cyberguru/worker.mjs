@@ -61,7 +61,7 @@ export default {
           ? 'Use conversational Hindi words written only in Roman letters, e.g. "Agar link suspicious hai, click mat karo."'
           : '';
         const system = rules+'\nAnswer in '+languages[language]+'. '+style+
-          ' Use at most three short sentences, under 90 words. Finish with punctuation. If the sources do not support a claim, say so.\nCurated context:\n'+context;
+          ' Use at most three short sentences, under 90 words. Finish with punctuation. If curated context is present, only make factual claims supported by it; preserve any conditions or exceptions. If the sources do not support a claim, say so. Do not promise refunds, recovery or guaranteed security.\nCurated context:\n'+context;
         const result = await env.AI.run(model, {
           messages:[{role:'system',content:system},...(attempt ? recent.slice(-1) : recent)], max_tokens:300, temperature:0.1
         });
