@@ -29,7 +29,11 @@ const notes = [
     url: 'https://www.cert-in.org.in/csk/index.html',
     terms: ['malware','मैलवेयर','virus','वायरस','botnet','infected','संक्रमित','antivirus'],
     guidance: 'Cyber Swachhta Kendra is CERT-In’s botnet cleaning and malware analysis centre. Use the official site to locate published cleaning resources.'
-  }
+  },
+  {"name":"OWASP · SQL injection prevention","url":"https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html","terms":["sql injection","parameterized","prepared statement","एसक्यूएल इंजेक्शन"],"guidance":"Use prepared statements with parameter binding to separate SQL code from data. Apply least privilege to database accounts; escaping alone is not the preferred primary defense."},
+  {"name":"OWASP · Cross-site scripting prevention","url":"https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html","terms":["xss","cross-site scripting","एक्सएसएस","output encoding"],"guidance":"Render untrusted text with safe sinks such as textContent and use context-specific output encoding. If intentionally rendering untrusted HTML, use a maintained HTML sanitizer."},
+  {"name":"NIST · Zero Trust Architecture","url":"https://csrc.nist.gov/pubs/sp/800/207/final","terms":["zero trust","ज़ीरो ट्रस्ट","जीरो ट्रस्ट","network location"],"guidance":"Zero trust does not grant implicit trust based on network location or asset ownership. Authentication and authorization are performed before granting access to a resource."},
+  {"name":"CISA and MS-ISAC · Ransomware response","url":"https://www.cisa.gov/sites/default/files/publications/CISA_MS-ISAC_Ransomware%20Guide_S508C.pdf#page=11","terms":["ransomware","रैनसमवेयर","रैंसमवेयर","files encrypted","encrypted files"],"guidance":"Identify affected systems and isolate them from the network promptly to contain spread. Coordinate with incident responders and prioritize critical services for restoration."}
 ];
 
 export function retrieve(question) {
