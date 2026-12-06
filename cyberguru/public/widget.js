@@ -8,7 +8,7 @@
 :host{all:initial;--bg:#101d31;--panel:#172940;--text:#f6fbff;--muted:#c4d3e7;--accent:#73edd3;--border:#47647c;color:var(--text);font:15px/1.5 system-ui,sans-serif}
 :host([data-theme=light]){--bg:#f7fbff;--panel:#e6f0fa;--text:#11223b;--muted:#344f69;--accent:#006f61;--border:#829cb5}
 :host([data-theme=mix]){--bg:#172239;--panel:#233453;--text:#f5f8ff;--muted:#d4def0;--accent:#91e8d2;--border:#687f9d}
-*{box-sizing:border-box}button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+*{box-sizing:border-box}button,input,select{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .launch{position:fixed;left:max(1rem,env(safe-area-inset-left));bottom:calc(1rem + env(safe-area-inset-bottom));z-index:50;width:56px;height:56px;border:1px solid var(--accent);border-radius:18px;background:#10253b;color:#91ffe4;display:grid;place-items:center;box-shadow:0 8px 28px #061b4159}
 .launch svg{width:32px;height:32px}
 .panel{position:fixed;left:max(1rem,env(safe-area-inset-left));bottom:calc(5rem + env(safe-area-inset-bottom));width:min(390px,calc(100% - 2rem));height:min(550px,calc(100dvh - 10rem));z-index:50;background:var(--bg);border:1px solid var(--border);border-radius:18px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 14px 52px #0005}.panel[hidden]{display:none}
@@ -21,6 +21,7 @@ small{display:block;padding:5px 12px;color:var(--muted);line-height:1.25}form in
 <section class="panel" id="cyberguru-panel" hidden aria-label="CyberGuru AI chat">
 <header><strong>CyberGuru AI</strong><button type="button" class="clear">Clear chat</button><button type="button" class="close" aria-label="Close chat">×</button></header>
 <div class="log" role="log" aria-live="polite"></div>
+<small><label>Answer language <select aria-label="Answer language"><option value="auto">Auto</option><option value="en">English</option><option value="hi">हिन्दी</option><option value="hinglish">Hinglish</option></select></label></small>
 <div class="suggest"><button type="button">How can I spot phishing?</button><button type="button">डिजिटल अरेस्ट क्या है?</button><button type="button">UPI fraud ho gaya, kya karun?</button></div>
 <small>AI guidance can be wrong. Messages go to Cloudflare AI. Keep OTPs, passwords and personal details out of chat.</small>
 <form><input aria-label="Your question" placeholder="Ask in Hindi, English or Hinglish" maxlength="800" required><button>Send</button></form>
@@ -57,7 +58,7 @@ small{display:block;padding:5px 12px;color:var(--muted);line-height:1.25}form in
     const pending=bubble('CyberGuru AI is typing…');
     const messages=[...history.slice(-4),{role:'user',content}].map(m=>({...m,content:m.content.slice(0,800)}));
     try{
-      const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages}),signal:AbortSignal.timeout(25000)});
+      const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages,language:el("select").value}),signal:AbortSignal.timeout(25000)});
       if(!response.ok)throw new Error(response.status===429?'Too many messages. Try again in a minute.':'AI is temporarily unavailable. Please try again later.');
       const {answer,sources}=await response.json();
       pending.textContent=answer;
