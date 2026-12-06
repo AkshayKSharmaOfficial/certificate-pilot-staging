@@ -65,7 +65,11 @@ export default {
         const result = await env.AI.run(model, {
           messages:[{role:'system',content:system},...(attempt ? recent.slice(-1) : recent)], max_tokens:300, temperature:0.1
         });
-        const candidate = result?.response?.replace(/(?:https?:\/\/|www\.)[^\s<>]+|\b(?:[a-z0-9-]+\.)+(?:com|org|in|net|gov|io)\b[^\s<>]*/gi,'[link removed]').trim();
+        const candidate = result?.response?.replace(/\\n/g,'\n').replace(/(?:https?:\/\/|www\.)[^\s<>]+|\b(?:[a-z0-9-]+\.)+(?:com|org|in|net|gov|io)\b[^\s<>]*/gi,'[link removed]').trim();
+        // Reject invented contact numbers. Only permit 1930 when present in retrieved guidance.
+        const safeText = context.includes('1930') ? candidate?.replace(/\b1930\b/g,'') : candidate;
+        if (safeText && (/(?:\p{Nd}[\s().-]?){6,}\p{Nd}/u.test(safeText) ||
+            /(?:call|dial|helpline|कॉल|डायल|हेल्पलाइन)\s*(?:on\s+)?\p{Nd}{3,6}\b/iu.test(safeText))) continue;
         if (!candidate || result.finish_reason === 'length' || !/[.!?।]["'”’)*]*$/u.test(candidate)) continue;
         if (language === 'hinglish' && (/[^\p{Script=Latin}\P{L}]/u.test(candidate) ||
             !/\b(?:hai|hain|karo|karen|karein|mat|agar|liye|nahi|chahiye|apne|aap|se|ko)\b/i.test(candidate))) continue;
