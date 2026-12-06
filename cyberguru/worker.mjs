@@ -38,13 +38,15 @@ export default {
       let input;
       try { input = JSON.parse(new TextDecoder().decode(chunks.subarray(0,size))); }
       catch { return reply(400,{error:'input'}); }
-      const {messages} = input ?? {};
+      const {messages, language = 'auto'} = input ?? {};
+      const languages = {auto:'the language of the final question', en:'English only', hi:'Hindi in Devanagari only', hinglish:'Hinglish in Latin letters only, no Devanagari'};
+      if (!Object.hasOwn(languages, language)) return reply(400,{error:'input'});
       if (!Array.isArray(messages) || messages.length < 1 || messages.length > 5 || messages.length % 2 !== 1 ||
           messages.some((m,i)=>m?.role !== (i%2?'assistant':'user') || typeof m.content !== 'string' || !m.content.trim() || m.content.length > 800)) return reply(400,{error:'input'});
       const recent = messages.map(({role,content})=>({role,content:content.replace(/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|(?:\d[ -]?){6,}/g,'[redacted]')}));
       const notes = retrieve(recent.at(-1).content);
       const context = notes.map(note=>note.guidance).join('\n');
-      const result = await env.AI.run(model, {messages:[{role:'system',content:rules+'\nCurated context:\n'+context},...recent],max_tokens:240,temperature:0.35});
+      const result = await env.AI.run(model, {messages:[{role:'system',content:rules+'\nAnswer in '+languages[language]+'. If curated context is present, accurately lead with the relevant fact from it. Use at most four short bullets and finish all sentences.\nCurated context:\n'+context},...recent],max_tokens:300,temperature:0.2});
       const answer = result?.response?.replace(/(?:https?:\/\/|www\.)[^\s<>]+|\b(?:[a-z0-9-]+\.)+(?:com|org|in|net|gov|io)\b[^\s<>]*/gi,'[link removed]').trim();
       if (!answer) return reply(503,{error:'unavailable'});
       return reply(200,{answer,sources:notes.map(({name,url})=>({name,url}))});
