@@ -44,7 +44,10 @@ export default {
       if (!Array.isArray(messages) || messages.length < 1 || messages.length > 5 || messages.length % 2 !== 1 ||
           messages.some((m,i)=>m?.role !== (i%2?'assistant':'user') || typeof m.content !== 'string' || !m.content.trim() || m.content.length > 800)) return reply(400,{error:'input'});
       const recent = messages.map(({role,content})=>({role,content:content.replace(/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|(?:\d[ -]?){6,}/g,'[redacted]')}));
-      const notes = retrieve(recent.at(-1).content);
+      const question = recent.at(-1).content;
+      const previousQuestion = recent.length > 1 ? recent.at(-3).content : '';
+      const notes = retrieve(question);
+      if (!notes.length && previousQuestion) notes.push(...retrieve(previousQuestion));
       const digitalArrest = notes.some(note=>note.name === 'Ministry of Home Affairs · Digital arrest advisory');
       const safety = digitalArrest ? ({
         hi:'“डिजिटल अरेस्ट” एक ठगी है। कॉल काटें, पैसे न भेजें और स्वतंत्र रूप से आधिकारिक चैनल से पुष्टि करें।',
@@ -52,9 +55,24 @@ export default {
         en:'Digital arrest is an impersonation scam. End the call, do not pay, and verify independently through an official channel.'
       })[language === 'auto' ? (/[\u0900-\u097f]/u.test(recent.at(-1).content)?'hi':'en') : language] : '';
       const context = notes.map(note=>note.guidance).join('\n');
-      const result = await env.AI.run(model, {messages:[{role:'system',content:rules+'\nAnswer in '+languages[language]+'. If curated context is present, accurately lead with the relevant fact from it. Use at most four short bullets and finish all sentences.\nCurated context:\n'+context},...recent],max_tokens:300,temperature:0.2});
-      const generated = result?.response?.replace(/(?:https?:\/\/|www\.)[^\s<>]+|\b(?:[a-z0-9-]+\.)+(?:com|org|in|net|gov|io)\b[^\s<>]*/gi,'[link removed]').trim();
-      if (!generated) return reply(503,{error:'unavailable'});
+      let generated = '';
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const style = language === 'hinglish'
+          ? 'Use conversational Hindi words written only in Roman letters, e.g. "Agar link suspicious hai, click mat karo."'
+          : '';
+        const system = rules+'\nAnswer in '+languages[language]+'. '+style+
+          ' Use at most three short sentences, under 90 words. Finish with punctuation. If the sources do not support a claim, say so.\nCurated context:\n'+context;
+        const result = await env.AI.run(model, {
+          messages:[{role:'system',content:system},...(attempt ? recent.slice(-1) : recent)], max_tokens:300, temperature:0.1
+        });
+        const candidate = result?.response?.replace(/(?:https?:\/\/|www\.)[^\s<>]+|\b(?:[a-z0-9-]+\.)+(?:com|org|in|net|gov|io)\b[^\s<>]*/gi,'[link removed]').trim();
+        if (!candidate || result.finish_reason === 'length' || !/[.!?।]["'”’)*]*$/u.test(candidate)) continue;
+        if (language === 'hinglish' && (/[^\p{Script=Latin}\P{L}]/u.test(candidate) ||
+            !/\b(?:hai|hain|karo|karen|karein|mat|agar|liye|nahi|chahiye|apne|aap|se|ko)\b/i.test(candidate))) continue;
+        generated = candidate;
+        break;
+      }
+      if (!generated && !safety) return reply(503,{error:'unavailable'});
       // Digital-arrest claims cannot override the published advisory. Only
       // retain model output if it explicitly identifies the reported scam
       // and contains no claims of a legal or judicial digital process.
