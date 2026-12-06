@@ -82,7 +82,7 @@ export default {
       // and contains no claims of a legal or judicial digital process.
       const contradicted = digitalArrest && (
         !/scam|fraud|ठगी|धोखा|धोखाधड़ी/i.test(generated) ||
-        /court|judicial|legal procedure|lawful|legal measure|kanooni|कानूनी|अदालत|न्यायिक/i.test(generated)
+        /not (?:a )?digital arrest|डिजिटल अरेस्ट नहीं है|court|judicial|legal procedure|lawful|legal measure|kanooni|कानूनी|अदालत|न्यायिक/i.test(generated)
       );
       const answer = safety ? (contradicted ? safety : safety+'\n\n'+generated) : generated;
       return reply(200,{answer,sources:notes.map(({name,url})=>({name,url}))});
