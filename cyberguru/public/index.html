@@ -1,4 +1,12 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CyberGuru AI · Staging</title>
 <body style="font: 1rem system-ui;max-width:55rem;margin:5rem auto;padding:1rem">
-<main><h1>CyberGuru AI</h1><p>Staging preview for the cyber safety assistant.</p></main>
+<main><h1>CyberGuru AI</h1><p>Staging preview for the cyber safety assistant.</p><div aria-label="Preview themes"><button data-set="dark">Dark</button> <button data-set="mix">Mix</button> <button data-set="light">Light</button></div>
+<p><a href="./mobile.html" target="_top">Open 390px mobile preview</a></p></main>
+<script>
+document.querySelectorAll('[data-set]').forEach(button=>button.addEventListener('click',()=>{
+ const mode=button.dataset.set;
+ document.documentElement.dataset.theme=mode==='mix'?'light':mode;
+ document.documentElement.toggleAttribute('data-mix',mode==='mix');
+}));
+</script>
 <script src="./widget.js" defer></script></body></html>
