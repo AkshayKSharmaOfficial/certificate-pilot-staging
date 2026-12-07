@@ -85,7 +85,17 @@ export default {
         /^[\s"'“‘*#_>\-–—]*(?:no|nahin|nahi|nhi|नहीं|नही)(?=$|[\s*_,.!:;।—–-])/iu.test(generated) ||
         /not (?:a )?digital arrest|डिजिटल अरेस्ट नहीं है|court|judicial|legal procedure|lawful|legal measure|kanooni|कानूनी|अदालत|न्यायिक/i.test(generated)
       );
-      const answer = safety ? (contradicted ? safety : safety+'\n\n'+generated) : generated;
+      // Keep the synchronizer-token explanation tied to the verified protocol.
+      const synchronizer = notes.some(note=>note.name==='OWASP · CSRF prevention') &&
+        /synchronizer|session.*token|token.*session|cookie.*token|token.*cookie|सर्वर टोकन|framework.*token/i.test(question);
+      const csrfGuidance = {
+        en:'Send the CSRF token in a form field or custom request header. The server compares that submitted token with the token in the server-side session and rejects a missing or invalid token. A cookie by itself is insufficient.',
+        hi:'CSRF टोकन को फ़ॉर्म फ़ील्ड या कस्टम रिक्वेस्ट हेडर में भेजें। सर्वर इसे अपने सेशन में रखे टोकन से मिलाता है और टोकन न मिलने या गलत होने पर रिक्वेस्ट अस्वीकार करता है। केवल कुकी पर्याप्त नहीं है।',
+        hinglish:'CSRF token form field ya custom request header mein bhejo. Server submitted token ko server-side session ke token se match karta hai aur missing ya galat token wali request reject karta hai. Sirf cookie kaafi nahi hai.'
+      };
+      const chosenLanguage = language==='auto' ? (/[\u0900-\u097f]/u.test(question)?'hi':'en') : language;
+      const answer = synchronizer ? csrfGuidance[chosenLanguage] :
+        safety ? (contradicted ? safety : safety+'\n\n'+generated) : generated;
       return reply(200,{answer,sources:notes.map(({name,url})=>({name,url}))});
     } catch {
       return reply(503,{error:'unavailable'});
