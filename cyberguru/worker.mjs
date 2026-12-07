@@ -9,7 +9,10 @@ const model = '@cf/meta/llama-3.1-8b-instruct-fp8-fast';
 export default {
   async scheduled(_event, env) {
     const response = await refreshCatalog(env);
-    if (!response.ok) throw Error("Official catalog refresh failed: " + response.status);
+    if (!response.ok) {
+      const detail=await response.json().catch(()=>null);
+      throw Error('Official catalog refresh failed: '+(detail?.issue??response.status));
+    }
   },
   async fetch(request, env) {
     const url = new URL(request.url);

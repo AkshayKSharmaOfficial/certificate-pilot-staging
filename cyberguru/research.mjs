@@ -1,6 +1,7 @@
 import {snapshotGzip, cachedCves} from './research-snapshot.mjs';
 // Only fixed official endpoints. User text, URLs, and source prose never reach fetch or the model.
 const CATALOG = 'https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json';
+const CATALOG_API = 'https://api.github.com/repos/cisagov/kev-data/contents/known_exploited_vulnerabilities.json?ref=develop';
 const CATALOG_PRIMARY = 'https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json';
 const CVE_API = 'https://cveawg.mitre.org/api/cve/';
 const CVE_REPO = 'https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/';
@@ -16,11 +17,11 @@ const date = value => {
     time <= Date.now()+DAY ? day : null;
 };
 
-async function fetchJson(url, maxBytes) {
+async function fetchJson(url, maxBytes, accept='application/json') {
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),8000);
   try {
-    const res=await fetch(url,{redirect:'error',signal:controller.signal,headers:{Accept:'application/json'}});
+    const res=await fetch(url,{redirect:'error',signal:controller.signal,headers:{Accept:accept,'User-Agent':'CyberGuru-Official-Research/1.0'}});
     if (!res.ok || !res.body) throw new ResearchError('HTTP '+res.status);
     return await readJson(res,maxBytes);
   } catch (error) {
@@ -98,26 +99,32 @@ export class ResearchCatalog {
     const baseline=previous??await bundledCatalog();
     const read=request.method==='GET';
     if (read) return Response.json(baseline);
-    if (!read && request.method!=='POST') return new Response(null,{status:405});
+    if (request.method!=='POST') return new Response(null,{status:405});
     const last=await this.storage.get('lastAttempt');
-    if (last && Date.now()-last<60_000) return read ? Response.json(null) : new Response(null,{status:409});
+    if (last && Date.now()-last<60_000) return new Response(null,{status:409});
     await this.storage.put('lastAttempt',Date.now());
-    try {
-      let next, status;
-      for (const url of [CATALOG, CATALOG_PRIMARY]) {
-        try { next=validateCatalog(await fetchJson(url,4_000_000)); }
-        catch (error) { status=error.message; continue; }
-        if (next) break;
+
+    const failures=[];
+    for (const [name,url,accept] of [
+      ['CISA GitHub mirror',CATALOG],
+      ['CISA primary feed',CATALOG_PRIMARY],
+      ['CISA GitHub Contents API',CATALOG_API,'application/vnd.github.raw+json']
+    ]) {
+      try {
+        const next=validateCatalog(await fetchJson(url,4_000_000,accept));
+        if (!next || next.released<baseline.released ||
+            Object.keys(baseline.entries).some(id=>next.entries[id]!==baseline.entries[id])) {
+          failures.push(name+': catalog validation');
+          continue;
+        }
+        const scheduledAt=new Date().toISOString();
+        await this.storage.put('catalog',{...next,checkedAt:scheduledAt,scheduledAt,source:name});
+        return new Response(null,{status:204});
+      } catch (error) {
+        failures.push(name+': '+(error instanceof ResearchError ? error.message : 'storage or validation'));
       }
-      if (!next || next.released<baseline.released ||
-          Object.keys(baseline.entries).some(id=>!next.entries[id] || next.entries[id]!==baseline.entries[id])) {
-        return Response.json({issue:status??'catalog validation'},{status:422});
-      }
-      const snapshot={...next,checkedAt:new Date().toISOString(),
-        ...(read ? {} : {scheduledAt:new Date().toISOString()})};
-      await this.storage.put('catalog',snapshot);
-      return read ? Response.json(snapshot) : new Response(null,{status:204});
-    } catch { return new Response(null,{status:503}); }
+    }
+    return Response.json({issue:failures.join(' | ')},{status:422});
   }
 }
 
@@ -165,7 +172,7 @@ export async function research(question,language,env) {
   const fresh=availableCatalog && Date.now()-Date.parse(availableCatalog.checkedAt)<2*DAY &&
     Date.now()-Date.parse(availableCatalog.released)<14*DAY;
   if (availableCatalog) sources.push({name:'CISA KEV · '+availableCatalog.released,url:CISA});
-  const provenance=(availableCatalog?.scheduledAt ? say('Last scheduled validation: ','पिछली निर्धारित जाँच: ','Pichla scheduled check: ')+availableCatalog.scheduledAt+'\n' : '') + (availableCatalog ? say(
+  const provenance=(availableCatalog?.scheduledAt ? say('Last scheduled validation: ','पिछली निर्धारित जाँच: ','Pichla scheduled check: ')+availableCatalog.scheduledAt+(availableCatalog.source?' · '+availableCatalog.source:'')+'\n' : '') + (availableCatalog ? say(
     'CISA catalog snapshot: '+availableCatalog.released+' (last validated '+availableCatalog.checkedAt+').'+(fresh?'':' The availableCatalog may be stale.'),
     'CISA कैटलॉग: '+availableCatalog.released+' (जाँच '+availableCatalog.checkedAt.slice(0,10)+')।'+(fresh?'':' जानकारी पुरानी हो सकती है।'),
     'CISA catalog: '+availableCatalog.released+' (check '+availableCatalog.checkedAt.slice(0,10)+').'+(fresh?'':' Snapshot purana ho sakta hai.')

@@ -65,3 +65,19 @@ test('scheduled refresh falls back to official CISA and records successful valid
   assert.match(urls[1],/^https:\/\/www\.cisa\.gov\//);
   assert.ok(memory.get('catalog').scheduledAt);
 });
+test('refresh skips a rollback and accepts a validated GitHub Contents response',async t=>{
+  const storageData=new Map([['catalog',{...validateCatalog(feed),checkedAt:now}]]);
+  const storage={get:async key=>storageData.get(key),put:async (key,value)=>storageData.set(key,value)};
+  t.mock.method(globalThis,'fetch',async (url,options)=>{
+    if (url.includes('raw.githubusercontent.com')) return Response.json({...feed,dateReleased:'2020-01-01'});
+    if (url.includes('www.cisa.gov')) return new Response(null,{status:403});
+    assert.match(url,/^https:\/\/api\.github\.com\/repos\/cisagov\/kev-data\//);
+    assert.equal(options.headers.Accept,'application/vnd.github.raw+json');
+    return Response.json(feed);
+  });
+  const object=new ResearchCatalog({storage});
+  assert.equal((await object.fetch(new Request('https://internal.invalid/catalog',{method:'POST'}))).status,204);
+  assert.equal(storageData.get('catalog').source,'CISA GitHub Contents API');
+  assert.equal(storageData.get('catalog').entries[id],'2021-12-10');
+  assert.ok(storageData.get('catalog').scheduledAt);
+});
