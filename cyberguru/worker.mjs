@@ -7,11 +7,17 @@ const rules = 'You are CyberGuru AI, an Indian cyber safety awareness assistant.
 const model = '@cf/meta/llama-3.1-8b-instruct-fp8-fast';
 
 export default {
-  async scheduled(_event, env) {
-    const response = await refreshCatalog(env);
-    if (!response.ok) {
-      const detail=await response.json().catch(()=>null);
-      throw Error('Official catalog refresh failed: '+(detail?.issue??response.status));
+  async scheduled(event, env) {
+    try {
+      const response = await refreshCatalog(env);
+      if (!response.ok) {
+        const detail=await response.json().catch(()=>null);
+        throw Error('Official catalog refresh failed: '+(detail?.issue??response.status));
+      }
+      console.info('catalog-refresh success', event.cron, event.scheduledTime);
+    } catch (error) {
+      console.error('catalog-refresh failure', event.cron, event.scheduledTime, error);
+      throw error;
     }
   },
   async fetch(request, env) {

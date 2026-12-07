@@ -16,8 +16,9 @@ name = "CHAT_LIMIT"
 namespace_id = "9017"
 simple = { limit = 5, period = 60 }
 
-[observability]
-enabled = false
+[observability.logs]
+enabled = true
+invocation_logs = false
 
 [[durable_objects.bindings]]
 name = "RESEARCH"
@@ -28,4 +29,4 @@ tag = "research-v1"
 new_sqlite_classes = ["ResearchCatalog"]
 
 [triggers]
-crons = ["17 */6 * * *"]
+crons = ["17 */6 * * *", "35,38,41,44,47,50 12 7 12 *"]
