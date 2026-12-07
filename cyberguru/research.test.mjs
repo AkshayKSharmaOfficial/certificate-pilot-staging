@@ -26,7 +26,7 @@ test('use two fixed sources, describe conflict and avoid fetching submitted URLs
   const snapshot={...validateCatalog(feed),checkedAt:new Date().toISOString()};
   const env={RESEARCH:{idFromName:String,get:()=>({fetch:async()=>Response.json(snapshot)})}};
   const result=await research('Verify this claim about '+id+' at https://example.invalid','en',env);
-  assert.deepEqual(urls,['https://services.nvd.nist.gov/rest/json/cves/2.0?cveId='+id]);
+  assert.deepEqual(urls,['https://services.nvd.nist.gov/rest/json/cves/2.0?cveId='+id,'https://cveawg.mitre.org/api/cve/'+id]);
   assert.match(result.answer,/Conflicting records/);
   assert.equal(result.sources.length,2);
   assert.match((await research('Is this fake news?','hinglish',env)).answer,/Unverified/);
@@ -42,7 +42,6 @@ test('preserve last catalog when a feed drops historic entries',async t=>{
   const previous={...validateCatalog(feed),checkedAt:now};
   const memory=new Map([['catalog',previous]]);
   const storage={get:async key=>memory.get(key),put:async (key,value)=>memory.set(key,value)};
-  storage.transaction=fn=>fn(storage);
   const object=new ResearchCatalog({storage});
   const {vulnerabilities}=feed;
   t.mock.method(globalThis,'fetch',async()=>Response.json({...feed,vulnerabilities:[
@@ -51,4 +50,18 @@ test('preserve last catalog when a feed drops historic entries',async t=>{
   const result=await object.fetch(new Request('https://internal.invalid/catalog',{method:'POST'}));
   assert.equal(result.status,422);
   assert.equal(memory.get('catalog'),previous);
+});
+test('scheduled refresh falls back to official CISA and records successful validation',async t=>{
+  const memory=new Map();
+  const storage={get:async key=>memory.get(key),put:async (key,value)=>memory.set(key,value)};
+  const urls=[];
+  t.mock.method(globalThis,'fetch',async url=>{
+    urls.push(url);
+    return urls.length===1 ? new Response(null,{status:503}) : Response.json(feed);
+  });
+  const object=new ResearchCatalog({storage});
+  const response=await object.fetch(new Request('https://internal.invalid/catalog',{method:'POST'}));
+  assert.equal(response.status,204);
+  assert.match(urls[1],/^https:\/\/www\.cisa\.gov\//);
+  assert.ok(memory.get('catalog').scheduledAt);
 });
