@@ -15,8 +15,19 @@ const date = value => {
 };
 
 async function fetchJson(url, maxBytes) {
-  const res = await fetch(url,{redirect:'error',signal:AbortSignal.timeout(8000),headers:{Accept:'application/json','User-Agent':'CyberGuru-Official-Research/1.0'}});
-  if (!res.ok || !res.body) throw Error('Source unavailable');
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),8000);
+  try {
+    const res=await fetch(url,{redirect:'error',signal:controller.signal,headers:{Accept:'application/json'}});
+    if (!res.ok || !res.body) throw new ResearchError('HTTP '+res.status);
+    return await readJson(res,maxBytes);
+  } catch (error) {
+    throw error instanceof ResearchError ? error : new ResearchError(controller.signal.aborted?'timeout':'transport');
+  } finally { clearTimeout(timer); }
+}
+
+class ResearchError extends Error {}
+async function readJson(res,maxBytes) {
   const reader=res.body.getReader();
   const text=new TextDecoder('utf-8',{fatal:true});
   let size=0, body='';
@@ -25,10 +36,10 @@ async function fetchJson(url, maxBytes) {
       const {value,done}=await reader.read();
       if (done) break;
       size+=value.length;
-      if (size>maxBytes) throw Error('Feed too large');
+      if (size>maxBytes) throw new ResearchError('size limit');
       body+=text.decode(value,{stream:true});
     }
-    return JSON.parse(body+text.decode());
+    try { return JSON.parse(body+text.decode()); } catch { throw new ResearchError("invalid JSON"); }
   } finally {
     await reader.cancel().catch(()=>{});
   }
@@ -59,15 +70,15 @@ export class ResearchCatalog {
     if (last && Date.now()-last<60_000) return read ? Response.json(null) : new Response(null,{status:409});
     await this.storage.put('lastAttempt',Date.now());
     try {
-      let next;
+      let next, status;
       for (const url of [CATALOG, CATALOG_PRIMARY]) {
         try { next=validateCatalog(await fetchJson(url,4_000_000)); }
-        catch { continue; }
+        catch (error) { status=error.message; continue; }
         if (next) break;
       }
       if (!next || (previous && (next.released<previous.released ||
           Object.keys(previous.entries).some(id=>!next.entries[id] || next.entries[id]!==previous.entries[id])))) {
-        return new Response(null,{status:422});
+        return Response.json({issue:status??'catalog validation'},{status:422});
       }
       const snapshot={...next,checkedAt:new Date().toISOString(),
         ...(read ? {} : {scheduledAt:new Date().toISOString()})};
@@ -103,18 +114,23 @@ export async function research(question,language,env) {
     ),sources};
   }
 
+  const diagnostics={};
   const [snapshot, record, cveProgram]=await Promise.all([
-    catalog(env).fetch('https://internal.invalid/catalog').then(r=>r.ok?r.json():null).catch(()=>null),
+    catalog(env).fetch('https://internal.invalid/catalog').then(async r=>{
+      const body=await r.json();
+      if (!r.ok) diagnostics.cisa=body?.issue??'catalog unavailable';
+      return r.ok?body:null;
+    }).catch(()=>{ diagnostics.cisa='storage or transport'; return null; }),
     id ? fetchJson(NVD+'?cveId='+encodeURIComponent(id),512_000).then(body=>{
       const cve=body?.vulnerabilities?.find(row=>row?.cve?.id===id)?.cve;
       return date(cve?.published) ? {published:date(cve.published),modified:date(cve.lastModified),rejected:cve.vulnStatus==='Rejected'} : null;
-    }).catch(()=>null) : null,
+    }).catch(error=>{ diagnostics.nvd=error instanceof ResearchError ? error.message : 'schema'; return null; }) : null,
     id ? fetchJson(CVE_API+encodeURIComponent(id),512_000).then(body=>{
       const meta=body?.cveMetadata;
       if (meta?.cveId!==id || !['PUBLISHED','REJECTED'].includes(meta.state)) return null;
       const published=date(meta.datePublished);
       return published || meta.state==='REJECTED' ? {published,rejected:meta.state==='REJECTED'} : null;
-    }).catch(()=>null) : null
+    }).catch(error=>{ diagnostics.cve=error instanceof ResearchError ? error.message : 'schema'; return null; }) : null
   ]);
   const fresh=snapshot && Date.now()-Date.parse(snapshot.checkedAt)<2*DAY &&
     Date.now()-Date.parse(snapshot.released)<14*DAY;
@@ -127,7 +143,7 @@ export async function research(question,language,env) {
   if (!id) {
     const rows=Object.entries(snapshot?.entries??{}).sort((a,b)=>b[1].localeCompare(a[1])||b[0].localeCompare(a[0])).slice(0,5);
     const label=say('Recent entries by CISA catalog addition date','CISA कैटलॉग में हाल में जोड़ी गई प्रविष्टियाँ','CISA catalog mein recent additions');
-    return {answer:provenance+(rows.length?'\n\n'+label+'\n'+rows.map(([c,d])=>c+' · '+d).join('\n'):''),sources};
+    return {answer:provenance+(rows.length?'\n\n'+label+'\n'+rows.map(([c,d])=>c+' · '+d).join('\n'):''),sources, diagnostics};
   }
   const lines=[id];
   if (record) {
@@ -146,10 +162,10 @@ export async function research(question,language,env) {
     }
   }
   const added=snapshot?.entries?.[id];
-  if ((record?.rejected || cveProgram?.rejected) && added) lines.push(say('Conflicting records. a CVE source marks this ID rejected, while CISA lists it. Verify before acting.','रिकॉर्डों में विरोध है। एक CVE स्रोत ने ID अस्वीकृत की है, लेकिन CISA में यह दर्ज है। पुष्टि करें।','Records conflict karte hain. Ek CVE source mein ID rejected hai lekin CISA mein listed hai. Pehle verify karo.'));
+  if ((record?.rejected || cveProgram?.rejected) && added) lines.push(say('Conflicting records. A CVE source marks this ID rejected, while CISA lists it. Verify before acting.','रिकॉर्डों में विरोध है। एक CVE स्रोत ने ID अस्वीकृत की है, लेकिन CISA में यह दर्ज है। पुष्टि करें।','Records conflict karte hain. Ek CVE source mein ID rejected hai lekin CISA mein listed hai. Pehle verify karo.'));
   else if (record?.rejected) lines.push(say('NVD marks this ID rejected.','NVD के अनुसार यह ID अस्वीकृत है।','NVD mein yeh ID rejected hai.'));
   else if (added) lines.push(say('CISA lists known exploitation. Catalog addition date: ','CISA में ज्ञात शोषण दर्ज है। सूची में जोड़ने की तारीख: ','CISA mein known exploitation listed hai. Catalog mein add hone ki date: ')+added+'.');
   else if (snapshot) lines.push(say('This ID is absent from the snapshot. That does not establish that it has never been exploited.','इस प्रति में ID नहीं है। इससे यह साबित नहीं होता कि इसका कभी शोषण नहीं हुआ।','Is snapshot mein ID nahi hai. Isse yeh prove nahi hota ki exploitation kabhi nahi hua.'));
   lines.push(say('These records verify only the facts shown. Other claims in the submitted text remain unverified.','इन रिकॉर्डों से केवल ऊपर बताए तथ्य सत्यापित होते हैं। संदेश के अन्य दावे असत्यापित हैं।','In records se sirf upar diye facts verify hote hain. Message ke baaki claims unverified hain.'));
-  return {answer:lines.join('\n'),sources};
+  return {answer:lines.join('\n'),sources, diagnostics};
 }
