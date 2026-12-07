@@ -73,3 +73,15 @@ test('reject invented contacts and conflicting digital-arrest wording',async()=>
   assert.match(fraud.answer,/^Digital arrest is an impersonation scam/);
   assert.doesNotMatch(fraud.answer,/No,/);
 });
+
+
+test('reject an unsupported call number before a Hindi or Hinglish call instruction', async()=>{
+  for (const [language,bad,safe] of [
+    ['hinglish','112 par call karo.','Job ke liye paise mat do.'],
+    ['hi','११२ पर कॉल करें।','नौकरी के लिए पैसे न दें।']
+  ]) {
+    const {result,prompts}=ask([{role:'user',content:'Is this a product boosting task scam?'}],language,[bad,safe]);
+    assert.equal((await (await result).json()).answer,safe);
+    assert.equal(prompts.length,2);
+  }
+});

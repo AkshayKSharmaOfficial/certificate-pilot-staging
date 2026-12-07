@@ -88,7 +88,7 @@ export default {
         // Reject invented contact numbers. Only permit 1930 when present in retrieved guidance.
         const safeText = context.includes('1930') ? candidate?.replace(/\b1930\b/g,'') : candidate;
         if (safeText && (/(?:\p{Nd}[\s().-]?){6,}\p{Nd}/u.test(safeText) ||
-            /(?:call|dial|helpline|कॉल|डायल|हेल्पलाइन)\s*(?:on\s+)?\p{Nd}{3,6}\b/iu.test(safeText))) continue;
+            /(?:call|dial|helpline|कॉल|डायल|हेल्पलाइन)\s*(?:on\s+)?\p{Nd}{3,6}(?!\p{Nd})|(?<!\p{Nd})\p{Nd}{3,6}\s*(?:par\s+|per\s+|पर\s+)?(?:call|dial|helpline|कॉल|डायल|हेल्पलाइन)/iu.test(safeText))) continue;
         if (!candidate || result.finish_reason === 'length' || !/[.!?।]["'”’)*]*$/u.test(candidate)) continue;
         if (language === 'hinglish' && (/[^\p{Script=Latin}\P{L}]/u.test(candidate) ||
             !/\b(?:hai|hain|karo|karen|karein|mat|agar|liye|nahi|chahiye|apne|aap|se|ko)\b/i.test(candidate))) continue;
