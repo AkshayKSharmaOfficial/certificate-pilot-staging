@@ -1,7 +1,9 @@
+import {snapshotGzip, cachedCves} from './research-snapshot.mjs';
 // Only fixed official endpoints. User text, URLs, and source prose never reach fetch or the model.
 const CATALOG = 'https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json';
 const CATALOG_PRIMARY = 'https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json';
 const CVE_API = 'https://cveawg.mitre.org/api/cve/';
+const CVE_REPO = 'https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/';
 const CISA = 'https://www.cisa.gov/known-exploited-vulnerabilities-catalog';
 const NVD = 'https://services.nvd.nist.gov/rest/json/cves/2.0';
 const CVE = /^CVE-\d{4}-\d{4,10}$/;
@@ -45,10 +47,10 @@ async function readJson(res,maxBytes) {
   }
 }
 
-export function validateCatalog(body) {
+export function validateCatalog(body, historical=false) {
   const released = date(body?.dateReleased);
   const items = body?.vulnerabilities;
-  if (!released || Date.parse(released)<Date.now()-120*DAY ||
+  if (!released || (!historical && Date.parse(released)<Date.now()-120*DAY) ||
       !Array.isArray(items) || items.length<100 || items.length>10000 || body.count!==items.length) return null;
   const entries=Object.create(null);
   for (const row of items) {
@@ -59,12 +61,43 @@ export function validateCatalog(body) {
   return {released,entries};
 }
 
+let bundled;
+async function bundledCatalog() {
+  if (!bundled) {
+    const bytes=Uint8Array.from(atob(snapshotGzip),ch=>ch.charCodeAt(0));
+    const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+    const body=await new Response(stream).json();
+    const catalog=validateCatalog({
+      dateReleased:body.released,count:Object.keys(body.entries).length,
+      vulnerabilities:Object.entries(body.entries).map(([cveID,dateAdded])=>({cveID,dateAdded}))
+    },true);
+    if (!catalog || !date(body.checkedAt)) throw Error('Invalid bundled catalog');
+    bundled={...catalog,checkedAt:body.checkedAt,bundled:true};
+  }
+  return bundled;
+}
+
+async function lookupCveProgram(id) {
+  const [,year,sequence]=id.split('-');
+  const filename=year+'/'+sequence.slice(0,-3)+'xxx/'+id+'.json';
+  for (const url of [CVE_REPO+filename,CVE_API+id]) {
+    try {
+      const meta=(await fetchJson(url,512_000))?.cveMetadata;
+      if (meta?.cveId!==id || !['PUBLISHED','REJECTED'].includes(meta.state)) continue;
+      const published=date(meta.datePublished);
+      if (published || meta.state==='REJECTED') return {published,rejected:meta.state==='REJECTED'};
+    } catch { continue; }
+  }
+  return null;
+}
+
 export class ResearchCatalog {
   constructor(ctx) { this.storage=ctx.storage; }
   async fetch(request) {
     const previous=await this.storage.get('catalog');
+    const baseline=previous??await bundledCatalog();
     const read=request.method==='GET';
-    if (read && previous) return Response.json(previous);
+    if (read) return Response.json(baseline);
     if (!read && request.method!=='POST') return new Response(null,{status:405});
     const last=await this.storage.get('lastAttempt');
     if (last && Date.now()-last<60_000) return read ? Response.json(null) : new Response(null,{status:409});
@@ -76,8 +109,8 @@ export class ResearchCatalog {
         catch (error) { status=error.message; continue; }
         if (next) break;
       }
-      if (!next || (previous && (next.released<previous.released ||
-          Object.keys(previous.entries).some(id=>!next.entries[id] || next.entries[id]!==previous.entries[id])))) {
+      if (!next || next.released<baseline.released ||
+          Object.keys(baseline.entries).some(id=>!next.entries[id] || next.entries[id]!==baseline.entries[id])) {
         return Response.json({issue:status??'catalog validation'},{status:422});
       }
       const snapshot={...next,checkedAt:new Date().toISOString(),
@@ -125,23 +158,20 @@ export async function research(question,language,env) {
       const cve=body?.vulnerabilities?.find(row=>row?.cve?.id===id)?.cve;
       return date(cve?.published) ? {published:date(cve.published),modified:date(cve.lastModified),rejected:cve.vulnStatus==='Rejected'} : null;
     }).catch(error=>{ diagnostics.nvd=error instanceof ResearchError ? error.message : 'schema'; return null; }) : null,
-    id ? fetchJson(CVE_API+encodeURIComponent(id),512_000).then(body=>{
-      const meta=body?.cveMetadata;
-      if (meta?.cveId!==id || !['PUBLISHED','REJECTED'].includes(meta.state)) return null;
-      const published=date(meta.datePublished);
-      return published || meta.state==='REJECTED' ? {published,rejected:meta.state==='REJECTED'} : null;
-    }).catch(error=>{ diagnostics.cve=error instanceof ResearchError ? error.message : 'schema'; return null; }) : null
+    id ? lookupCveProgram(id) : null
   ]);
-  const fresh=snapshot && Date.now()-Date.parse(snapshot.checkedAt)<2*DAY &&
-    Date.now()-Date.parse(snapshot.released)<14*DAY;
-  if (snapshot) sources.push({name:'CISA KEV · '+snapshot.released,url:CISA});
-  const provenance=(snapshot?.scheduledAt ? say('Last scheduled validation: ','पिछली निर्धारित जाँच: ','Pichla scheduled check: ')+snapshot.scheduledAt+'\n' : '') + (snapshot ? say(
-    'CISA catalog snapshot: '+snapshot.released+' (checked '+snapshot.checkedAt.slice(0,10)+').'+(fresh?'':' The snapshot may be stale.'),
-    'CISA कैटलॉग: '+snapshot.released+' (जाँच '+snapshot.checkedAt.slice(0,10)+')।'+(fresh?'':' जानकारी पुरानी हो सकती है।'),
-    'CISA catalog: '+snapshot.released+' (check '+snapshot.checkedAt.slice(0,10)+').'+(fresh?'':' Snapshot purana ho sakta hai.')
+  const cveEvidence=cveProgram??cachedCves[id];
+  const availableCatalog=snapshot??await bundledCatalog();
+  const fresh=availableCatalog && Date.now()-Date.parse(availableCatalog.checkedAt)<2*DAY &&
+    Date.now()-Date.parse(availableCatalog.released)<14*DAY;
+  if (availableCatalog) sources.push({name:'CISA KEV · '+availableCatalog.released,url:CISA});
+  const provenance=(availableCatalog?.scheduledAt ? say('Last scheduled validation: ','पिछली निर्धारित जाँच: ','Pichla scheduled check: ')+availableCatalog.scheduledAt+'\n' : '') + (availableCatalog ? say(
+    'CISA catalog snapshot: '+availableCatalog.released+' (last validated '+availableCatalog.checkedAt+').'+(fresh?'':' The availableCatalog may be stale.'),
+    'CISA कैटलॉग: '+availableCatalog.released+' (जाँच '+availableCatalog.checkedAt.slice(0,10)+')।'+(fresh?'':' जानकारी पुरानी हो सकती है।'),
+    'CISA catalog: '+availableCatalog.released+' (check '+availableCatalog.checkedAt.slice(0,10)+').'+(fresh?'':' Snapshot purana ho sakta hai.')
   ) : say('CISA catalog retrieval is unavailable.','CISA कैटलॉग उपलब्ध नहीं है।','CISA catalog abhi available nahi hai.'));
   if (!id) {
-    const rows=Object.entries(snapshot?.entries??{}).sort((a,b)=>b[1].localeCompare(a[1])||b[0].localeCompare(a[0])).slice(0,5);
+    const rows=Object.entries(availableCatalog?.entries??{}).sort((a,b)=>b[1].localeCompare(a[1])||b[0].localeCompare(a[0])).slice(0,5);
     const label=say('Recent entries by CISA catalog addition date','CISA कैटलॉग में हाल में जोड़ी गई प्रविष्टियाँ','CISA catalog mein recent additions');
     return {answer:provenance+(rows.length?'\n\n'+label+'\n'+rows.map(([c,d])=>c+' · '+d).join('\n'):''),sources, diagnostics};
   }
@@ -152,20 +182,21 @@ export async function research(question,language,env) {
       (record.modified?say(', last modified ',', अंतिम संशोधन ',', last update ')+record.modified:'')+'.');
   } else lines.push(say('NVD did not return a verifiable record.','NVD से सत्यापन योग्य रिकॉर्ड नहीं मिला।','NVD se verify karne layak record nahi mila.'));
   lines.push(provenance);
-  if (cveProgram) {
-    sources.push({name:'CVE Program'+(cveProgram.published?' · '+cveProgram.published:''),url:'https://www.cve.org/CVERecord?id='+id});
-    lines.push(cveProgram.rejected
+  if (cveEvidence) {
+    sources.push({name:'CVE Program'+(cveEvidence.published?' · '+cveEvidence.published:''),url:'https://www.cve.org/CVERecord?id='+id});
+    if (cveEvidence.cachedAt) lines.push(say('Cached CVE Program record, validated ','CVE Program का सहेजा हुआ रिकॉर्ड, जाँच समय ','CVE Program ka saved record, validate hua ')+cveEvidence.cachedAt+'.');
+    lines.push(cveEvidence.rejected
       ? say('The CVE Program marks this record rejected.','CVE Program ने यह रिकॉर्ड अस्वीकृत किया है।','CVE Program mein yeh record rejected hai.')
-      : say('CVE Program live lookup: published ','CVE Program की लाइव जाँच में प्रकाशन: ','CVE Program live check mein publication: ')+cveProgram.published+'.');
-    if (record && record.rejected!==cveProgram.rejected) {
+      : (cveEvidence.cachedAt ? say('Publication date: ','प्रकाशन तिथि: ','Publication date: ') : say('CVE Program live lookup: published ','CVE Program की लाइव जाँच में प्रकाशन: ','CVE Program live check mein publication: '))+cveEvidence.published+'.');
+    if (record && record.rejected!==cveEvidence.rejected) {
       lines.push(say('NVD and the CVE Program disagree on the status. Check both records before acting.','NVD और CVE Program में स्थिति अलग है। कार्रवाई से पहले दोनों रिकॉर्ड देखें।','NVD aur CVE Program ka status alag hai. Action se pehle dono records dekho.'));
     }
   }
-  const added=snapshot?.entries?.[id];
-  if ((record?.rejected || cveProgram?.rejected) && added) lines.push(say('Conflicting records. A CVE source marks this ID rejected, while CISA lists it. Verify before acting.','रिकॉर्डों में विरोध है। एक CVE स्रोत ने ID अस्वीकृत की है, लेकिन CISA में यह दर्ज है। पुष्टि करें।','Records conflict karte hain. Ek CVE source mein ID rejected hai lekin CISA mein listed hai. Pehle verify karo.'));
+  const added=availableCatalog.entries[id];
+  if ((record?.rejected || cveEvidence?.rejected) && added) lines.push(say('Conflicting records. A CVE source marks this ID rejected, while CISA lists it. Verify before acting.','रिकॉर्डों में विरोध है। एक CVE स्रोत ने ID अस्वीकृत की है, लेकिन CISA में यह दर्ज है। पुष्टि करें।','Records conflict karte hain. Ek CVE source mein ID rejected hai lekin CISA mein listed hai. Pehle verify karo.'));
   else if (record?.rejected) lines.push(say('NVD marks this ID rejected.','NVD के अनुसार यह ID अस्वीकृत है।','NVD mein yeh ID rejected hai.'));
   else if (added) lines.push(say('CISA lists known exploitation. Catalog addition date: ','CISA में ज्ञात शोषण दर्ज है। सूची में जोड़ने की तारीख: ','CISA mein known exploitation listed hai. Catalog mein add hone ki date: ')+added+'.');
-  else if (snapshot) lines.push(say('This ID is absent from the snapshot. That does not establish that it has never been exploited.','इस प्रति में ID नहीं है। इससे यह साबित नहीं होता कि इसका कभी शोषण नहीं हुआ।','Is snapshot mein ID nahi hai. Isse yeh prove nahi hota ki exploitation kabhi nahi hua.'));
+  else if (availableCatalog) lines.push(say('This ID is absent from the snapshot. That does not establish that it has never been exploited.','इस प्रति में ID नहीं है। इससे यह साबित नहीं होता कि इसका कभी शोषण नहीं हुआ।','Is snapshot mein ID nahi hai. Isse yeh prove nahi hota ki exploitation kabhi nahi hua.'));
   lines.push(say('These records verify only the facts shown. Other claims in the submitted text remain unverified.','इन रिकॉर्डों से केवल ऊपर बताए तथ्य सत्यापित होते हैं। संदेश के अन्य दावे असत्यापित हैं।','In records se sirf upar diye facts verify hote hain. Message ke baaki claims unverified hain.'));
   return {answer:lines.join('\n'),sources, diagnostics};
 }

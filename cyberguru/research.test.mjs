@@ -26,17 +26,17 @@ test('use two fixed sources, describe conflict and avoid fetching submitted URLs
   const snapshot={...validateCatalog(feed),checkedAt:new Date().toISOString()};
   const env={RESEARCH:{idFromName:String,get:()=>({fetch:async()=>Response.json(snapshot)})}};
   const result=await research('Verify this claim about '+id+' at https://example.invalid','en',env);
-  assert.deepEqual(urls,['https://services.nvd.nist.gov/rest/json/cves/2.0?cveId='+id,'https://cveawg.mitre.org/api/cve/'+id]);
+  assert.deepEqual(urls,['https://services.nvd.nist.gov/rest/json/cves/2.0?cveId='+id,'https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2021/44xxx/'+id+'.json','https://cveawg.mitre.org/api/cve/'+id]);
   assert.match(result.answer,/Conflicting records/);
-  assert.equal(result.sources.length,2);
+  assert.equal(result.sources.length,3);
   assert.match((await research('Is this fake news?','hinglish',env)).answer,/Unverified/);
 });
 test('show upstream outage without claiming successful research',async t=>{
   t.mock.method(globalThis,'fetch',async()=>{throw Error('offline');});
   const env={RESEARCH:{idFromName:String,get:()=>({fetch:async()=>{throw Error('offline');}})}};
   const result=await research(id,'en',env);
-  assert.match(result.answer,/retrieval is unavailable/);
-  assert.deepEqual(result.sources,[]);
+  assert.match(result.answer,/Cached CVE Program record/);
+  assert.equal(result.sources.length,2);
 });
 test('preserve last catalog when a feed drops historic entries',async t=>{
   const previous={...validateCatalog(feed),checkedAt:now};
@@ -52,7 +52,7 @@ test('preserve last catalog when a feed drops historic entries',async t=>{
   assert.equal(memory.get('catalog'),previous);
 });
 test('scheduled refresh falls back to official CISA and records successful validation',async t=>{
-  const memory=new Map();
+  const memory=new Map([['catalog',{...validateCatalog(feed),checkedAt:now}]]);
   const storage={get:async key=>memory.get(key),put:async (key,value)=>memory.set(key,value)};
   const urls=[];
   t.mock.method(globalThis,'fetch',async url=>{
