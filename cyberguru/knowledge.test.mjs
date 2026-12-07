@@ -34,7 +34,12 @@ for (const [topic,domain,language,question] of cases) {
     assert.equal(response.status,200);
     const body=await response.json();
     if (!prompts.length) {
-      assert.equal(topic,'Financial fraud');
+      if (topic!=='Financial fraud') {
+        assert.ok(['SQL injection','Ransomware','Authentication'].includes(topic));
+        assert.deepEqual(body.sources,notes.map(({name,url})=>({name,url})));
+        assert.match(body.answer,/bind|बाँध|isolat|disconnect|नेटवर्क से अलग|bound|बँधी/i);
+        return;
+      }
       assert.match(body.answer,/never share an OTP|ओटीपी दर्ज न करें|OTP enter mat karo|mistaken transfer/i);
       assert.ok(body.sources.some(({url})=>new URL(url).hostname==='www.rbi.org.in'));
       return;

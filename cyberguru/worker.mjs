@@ -1,3 +1,4 @@
+import { reviewedGuidance } from './reviewed-guidance.mjs';
 import { financialSafety } from './financial-safety.mjs';
 import { refreshCatalog, research, detectLanguage } from './research.mjs';
 export { ResearchCatalog } from './research.mjs';
@@ -67,6 +68,8 @@ export default {
         ]
       });
       if (!notes.length && previousQuestion) notes.push(...retrieve(previousQuestion));
+      const reviewed = reviewedGuidance(question,language,notes);
+      if (reviewed) return reply(200,{answer:reviewed,sources:notes.map(({name,url})=>({name,url}))});
       const digitalArrest = notes.some(note=>note.name === 'Ministry of Home Affairs · Digital arrest advisory');
       const safety = digitalArrest ? ({
         hi:'“डिजिटल अरेस्ट” एक ठगी है। कॉल काटें, पैसे न भेजें और स्वतंत्र रूप से आधिकारिक चैनल से पुष्टि करें।',
