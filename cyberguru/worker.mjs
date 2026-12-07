@@ -1,3 +1,4 @@
+import { financialSafety } from './financial-safety.mjs';
 import { refreshCatalog, research, detectLanguage } from './research.mjs';
 export { ResearchCatalog } from './research.mjs';
 import { retrieve } from './knowledge.mjs';
@@ -56,6 +57,15 @@ export default {
       const question = recent.at(-1).content;
       const previousQuestion = recent.length > 1 ? recent.at(-3).content : '';
       const notes = retrieve(question);
+      const verifiedGuidance = financialSafety(question, language);
+      if (verifiedGuidance) return reply(200,{
+        answer:verifiedGuidance,
+        sources:[
+          {name:'Reserve Bank of India · BE(A)WARE',url:'https://www.rbi.org.in/commonman/Upload/english/Content/PDFs/English%20BEAWARE.pdf'},
+          {name:'NPCI · UPI Help',url:'https://www.npci.org.in/uploads/UPI_Help_Brand_Guidelines_86c8c28922.pdf'},
+          {name:'National Cyber Crime Reporting Portal',url:'https://cybercrime.gov.in/'}
+        ]
+      });
       if (!notes.length && previousQuestion) notes.push(...retrieve(previousQuestion));
       const digitalArrest = notes.some(note=>note.name === 'Ministry of Home Affairs · Digital arrest advisory');
       const safety = digitalArrest ? ({
@@ -70,7 +80,7 @@ export default {
           ? 'Use conversational Hindi words written only in Roman letters, e.g. "Agar link suspicious hai, click mat karo."'
           : '';
         const system = rules+'\nAnswer in '+languages[language]+'. '+style+
-          ' Use at most three short sentences, under 90 words. Finish with punctuation. If curated context is present, only make factual claims supported by it; preserve any conditions or exceptions. If the sources do not support a claim, say so. Do not promise refunds, recovery or guaranteed security.\nCurated context:\n'+context;
+          ' Use at most three short sentences, under 90 words. Finish with punctuation. If curated context is present, only make factual claims supported by it; preserve any conditions or exceptions. If the sources do not support a claim, say so. Do not promise refunds, recovery or guaranteed security. Sender names and official-looking logos can be copied and never establish authenticity. Never advise approving a transaction or entering a credential that a caller asked the user to enter.\nCurated context:\n'+context;
         const result = await env.AI.run(model, {
           messages:[{role:'system',content:system},...(attempt ? recent.slice(-1) : recent)], max_tokens:300, temperature:0.1
         });
