@@ -74,7 +74,7 @@ details{margin:8px 12px 11px;color:var(--muted);font-size:11px;text-align:center
   const preference=matchMedia('(prefers-reduced-motion: reduce)');
   const quizRoot=document.querySelector('#quiz-app, #quiz-root, [data-quiz-id]');
   let paused=false, minimized=false, inQuiz=false, route=[], travelled=0, lastFrame=0;
-  let hovering=false, focused=false, animation=0;
+  let hovering=false, focused=false, animation=0, position;
   function layout() {
     const header=document.querySelector('.site-header, .hd');
     const top=Math.max(12,Math.min(innerHeight-170,header?.getBoundingClientRect().bottom??0)+10);
@@ -84,9 +84,10 @@ details{margin:8px 12px 11px;color:var(--muted);font-size:11px;text-align:center
     route=[[left,bottom],[right,bottom],[right,rightBottom],[right,top],[left,top],[left,bottom]];
   }
   function place(x,y) {
+    position=[x,y];
     dock.style.transform='translate3d('+Math.round(x)+'px,'+Math.round(y)+'px,0)';
     const box=dock.getBoundingClientRect();
-    const blocked=[...document.querySelectorAll('.theme-switch, .site-header, .hd, #aks-toast, dialog[open]')]
+    const blocked=[...document.querySelectorAll('.theme-switch, .site-header, .hd, #aks-toast, dialog[open], main a[href], main button, main input, main select, main textarea, #quiz-root label')]
       .some(item=>{const r=item.getBoundingClientRect();return r.width>0 && r.height>0 && box.left<r.right && box.right>r.left && box.top<r.bottom && box.bottom>r.top;});
     if (!hovering && !focused && panel.hidden) dock.setAttribute('aria-hidden',String(blocked));
   }
@@ -119,7 +120,11 @@ details{margin:8px 12px 11px;color:var(--muted);font-size:11px;text-align:center
     layout();
     cancelAnimationFrame(animation);
     lastFrame=0;
-    if(still){greeting.hidden=true;if(panel.hidden&&(!paused||minimized||inQuiz))place(...route[0]);}
+    const [left,bottom]=route[0];
+    const [right,top]=route[3];
+    if(minimized||inQuiz||!position) place(left,bottom);
+    else place(Math.max(left,Math.min(right,position[0])),Math.max(top,Math.min(bottom,position[1])));
+    if(still) greeting.hidden=true;
     else animation=requestAnimationFrame(frame);
   }
   function quizState(){
@@ -132,7 +137,13 @@ details{margin:8px 12px 11px;color:var(--muted);font-size:11px;text-align:center
   dock.onpointerleave=()=>{hovering=false;if(!paused&&!minimized&&!inQuiz&&panel.hidden&&!preference.matches)dock.removeAttribute('data-still');};
   dock.onfocusin=()=>{focused=true;};
   dock.onfocusout=event=>{focused=dock.contains(event.relatedTarget);};
-  pause.onclick=()=>{paused=!paused;pause.textContent=paused?'Resume':'Pause';pause.setAttribute('aria-pressed',String(paused));sync();};
+  pause.onclick=event=>{
+    paused=!paused;
+    pause.textContent=paused?'Resume':'Pause';
+    pause.setAttribute('aria-pressed',String(paused));
+    if(!paused&&event.detail>0) pause.blur();
+    sync();
+  };
   minimize.onclick=()=>{minimized=!minimized;minimize.textContent=minimized?'Restore':'Minimize';minimize.setAttribute('aria-pressed',String(minimized));sync();};
   preference.addEventListener('change',sync);
   window.addEventListener('resize',sync,{passive:true});
