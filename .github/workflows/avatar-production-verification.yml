@@ -1,0 +1,16 @@
+name: Verify live CyberGuru avatar
+on:
+  push:
+    branches: [avatar-production-verification]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: npm install --no-save playwright && npx playwright install chromium --with-deps
+      - run: node avatar-production-verification.cjs
