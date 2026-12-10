@@ -35,23 +35,38 @@ const server = http.createServer((req,res)=>{
        const dock=page.locator('.dock');
        await dock.waitFor({state:'attached',timeout:4000});
        await page.clock.runFor(500);
-       const result=await page.evaluate(async()=>{
+       await page.evaluate(async()=>{
          const host=[...document.body.children].find(x=>x.shadowRoot?.querySelector('.dock'));
          const root=host.shadowRoot,dock=root.querySelector('.dock');
          const image=root.querySelector('.portrait img');
          await image.decode();
-         const targets=[...document.querySelectorAll('header a,header button,.theme-switch button,main a,main button,main input,main select,main textarea,footer a')];
-         const rect=dock.getBoundingClientRect();
-         const overlaps=targets.filter(el=>{
-           const r=el.getBoundingClientRect();
-           if(r.width<=0||r.height<=0||r.x<0||r.y<0||r.right>innerWidth||r.bottom>innerHeight)return false;
-           const x=r.x+r.width/2,y=r.y+r.height/2;
-           if(x<rect.left||x>rect.right||y<rect.top||y>rect.bottom)return false;
-           return document.elementFromPoint(x,y)===host;
-         }).map(x=>x.textContent.trim()||x.id);
-         return {image:image.naturalWidth,width:innerWidth,overlaps,quizRoot:Boolean(document.querySelector('#quiz-root'))};
+         const targets=[...document.querySelectorAll('header a,header button,.theme-switch button,main a,main button,main input,main select,main textarea,footer a, [role=button]')];
+         const positions=new Set(), overlaps=new Set();
+         let hidden=0, samples=0, previous=-300;
+         window.avatarLayoutResult=()=>({image:image.naturalWidth,width:innerWidth,samples,movingPositions:positions.size,hidden,overlaps:[...overlaps],quizRoot:Boolean(document.querySelector('#quiz-root'))});
+         function measure(now){
+           if(now-previous>=300){
+             previous=now;
+             samples++;
+             const rect=dock.getBoundingClientRect();
+             positions.add(rect.x+','+rect.y);
+             if(dock.getAttribute('aria-hidden')==='true')hidden++;
+             else for(const el of targets){
+               const r=el.getBoundingClientRect();
+               if(r.width<=0||r.height<=0||r.right<=0||r.bottom<=0||r.x>=innerWidth||r.y>=innerHeight)continue;
+               const x=(Math.max(r.left,rect.left,0)+Math.min(r.right,rect.right,innerWidth))/2;
+               const y=(Math.max(r.top,rect.top,0)+Math.min(r.bottom,rect.bottom,innerHeight))/2;
+               if(x<=r.left||x>=r.right||y<=r.top||y>=r.bottom||x<=rect.left||x>=rect.right||y<=rect.top||y>=rect.bottom)continue;
+               if(document.elementFromPoint(x,y)===host)overlaps.add((el.textContent.trim()||el.id||el.tagName).slice(0,100));
+             }
+           }
+           requestAnimationFrame(measure);
+         }
+         requestAnimationFrame(measure);
        });
-       if(!result.image||result.overlaps.length)failures.push({route,width,result});
+       await page.clock.runFor(55000);
+       const result=await page.evaluate(()=>window.avatarLayoutResult());
+       if(!result.image||result.overlaps.length||result.movingPositions<25)failures.push({route,width,result});
        console.log(JSON.stringify({route,width,result}));
      }catch(error){failures.push({route,width,error:String(error)});}
      finally{await page.close();}
