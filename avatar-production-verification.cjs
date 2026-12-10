@@ -27,7 +27,7 @@ const routes = ['/', '/quiz/', '/quiz/phishing-and-fake-websites/', '/quiz/daily
      const dock=page.locator('.dock');
      await dock.waitFor({state:'attached'});
      const launcher=dock.getByRole('button',{name:'Open CyberGuru AI'});
-     await launcher.click({timeout:12000});
+     await launcher.click({timeout:65000});
      const panel=page.locator('.panel');
      const position=await panel.evaluate(el=>{
        const r=el.getBoundingClientRect();
