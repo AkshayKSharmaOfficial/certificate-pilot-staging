@@ -57,7 +57,12 @@ const server = http.createServer((req,res)=>{
                const x=(Math.max(r.left,rect.left,0)+Math.min(r.right,rect.right,innerWidth))/2;
                const y=(Math.max(r.top,rect.top,0)+Math.min(r.bottom,rect.bottom,innerHeight))/2;
                if(x<=r.left||x>=r.right||y<=r.top||y>=r.bottom||x<=rect.left||x>=rect.right||y<=rect.top||y>=rect.bottom)continue;
-               if(document.elementFromPoint(x,y)===host)overlaps.add((el.textContent.trim()||el.id||el.tagName).slice(0,100));
+               if(document.elementFromPoint(x,y)!==host)continue;
+               const visibility=dock.style.visibility;
+               dock.style.visibility='hidden';
+               const underlying=document.elementFromPoint(x,y);
+               dock.style.visibility=visibility;
+               if(underlying===el||el.contains(underlying))overlaps.add((el.textContent.trim()||el.id||el.tagName).slice(0,100));
              }
            }
            requestAnimationFrame(measure);
@@ -66,7 +71,14 @@ const server = http.createServer((req,res)=>{
        });
        await page.clock.runFor(55000);
        const result=await page.evaluate(()=>window.avatarLayoutResult());
-       if(!result.image||result.overlaps.length||result.movingPositions<25)failures.push({route,width,result});
+       if(width===390){
+         await page.locator('#menu-toggle').click({timeout:2500});
+         result.mobileMenuClear=await page.evaluate(()=>{
+           const host=[...document.body.children].find(x=>x.shadowRoot?.querySelector('.dock'));
+           return document.querySelector('#menu-toggle').getAttribute('aria-expanded')==='true'&&host.hidden;
+         });
+       }
+       if(!result.image||result.overlaps.length||result.movingPositions<25||result.mobileMenuClear===false)failures.push({route,width,result});
        console.log(JSON.stringify({route,width,result}));
      }catch(error){failures.push({route,width,error:String(error)});}
      finally{await page.close();}
