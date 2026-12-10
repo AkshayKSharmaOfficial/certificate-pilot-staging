@@ -1,0 +1,24 @@
+name: Isolated avatar layout verification
+on:
+  push:
+    branches: [avatar-layout-verification]
+permissions:
+  contents: read
+jobs:
+  layout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: AkshayKSharmaOfficial/AkshayKSharmaOfficial.github.io
+          ref: ef09902c00962c77d309bd90edfd623818982f11
+          path: isolated-site
+          persist-credentials: false
+      - run: |
+          npm install --no-save playwright
+          npx playwright install chromium --with-deps
+      - run: node avatar-layout-verification.cjs
