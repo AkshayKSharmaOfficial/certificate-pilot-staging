@@ -98,7 +98,10 @@ export class ResearchCatalog {
     const previous=await this.storage.get('catalog');
     const baseline=previous??await bundledCatalog();
     const read=request.method==='GET';
-    if (read) return Response.json(baseline);
+    if (read) {
+      const lastFailure=await this.storage.get('refreshFailure');
+      return Response.json({...baseline, ...(lastFailure && {lastFailure})});
+    }
     if (request.method!=='POST') return new Response(null,{status:405});
     const last=await this.storage.get('lastAttempt');
     if (last && Date.now()-last<60_000) return new Response(null,{status:409});
@@ -119,12 +122,15 @@ export class ResearchCatalog {
         }
         const scheduledAt=new Date().toISOString();
         await this.storage.put('catalog',{...next,checkedAt:scheduledAt,scheduledAt,source:name});
+        await this.storage.put('refreshFailure',null);
         return new Response(null,{status:204});
       } catch (error) {
         failures.push(name+': '+(error instanceof ResearchError ? error.message : 'storage or validation'));
       }
     }
-    return Response.json({issue:failures.join(' | ')},{status:422});
+    const issue=failures.join(' | ');
+    await this.storage.put('refreshFailure',{at:new Date().toISOString(),issue});
+    return Response.json({issue},{status:422});
   }
 }
 
@@ -167,6 +173,7 @@ export async function research(question,language,env) {
     }).catch(error=>{ diagnostics.nvd=error instanceof ResearchError ? error.message : 'schema'; return null; }) : null,
     id ? lookupCveProgram(id) : null
   ]);
+  if (snapshot?.lastFailure) diagnostics.scheduledRefresh=snapshot.lastFailure;
   const cveEvidence=cveProgram??cachedCves[id];
   const availableCatalog=snapshot??await bundledCatalog();
   const fresh=availableCatalog && Date.now()-Date.parse(availableCatalog.checkedAt)<2*DAY &&

@@ -16,7 +16,7 @@ export default {
       }
       console.info('catalog-refresh success', event.cron, event.scheduledTime);
     } catch (error) {
-      console.error('catalog-refresh failure', event.cron, event.scheduledTime, error);
+      console.error('catalog-refresh failure', event.cron, event.scheduledTime, error instanceof Error ? error.message : String(error));
       throw error;
     }
   },
