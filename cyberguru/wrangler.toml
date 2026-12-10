@@ -31,3 +31,6 @@ new_sqlite_classes = ["ResearchCatalog"]
 
 [triggers]
 crons = ["17 */6 * * *"]
+
+[vars]
+SITE_ORIGIN = "https://akshayksharmaofficial.github.io"
