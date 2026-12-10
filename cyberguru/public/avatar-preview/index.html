@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CyberGuru AI avatar staging preview</title>
+<style>
+:root{color-scheme:dark;background:#071426;color:#edf8ff;font:1rem/1.6 system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light;background:#eff6fa;color:#12263a}
+:root[data-mix]{background:#17263e;color:#edf8ff}
+body{margin:0;min-height:135vh}
+header{position:sticky;top:0;z-index:100;background:#0c1e32;color:white;padding:12px clamp(16px,4vw,48px)}
+main{margin:0 auto;max-width:48rem;padding:36px 24px}
+.theme-switch{position:fixed;z-index:100;right:12px;bottom:12px;display:flex;gap:4px}
+button{padding:7px;border:1px solid #55818d;border-radius:6px;font:inherit}
+</style>
+<header class="site-header"><strong>CyberGuru AI</strong> · Staging preview</header>
+<main>
+<h1>CyberGuru AI virtual assistant</h1>
+<p>The launcher moves along the viewport edges. Select it to open the existing chat. Use Pause or Minimize to keep it still.</p>
+<div id="quiz-root"><button type="button" id="quiz-toggle">Simulate active quiz</button></div>
+</main>
+<div class="theme-switch" aria-label="Theme">
+<button type="button" data-mode="dark">Dark</button><button type="button" data-mode="mix">Mix</button><button type="button" data-mode="light">Light</button>
+</div>
+<script>
+for(const button of document.querySelectorAll('[data-mode]')) button.onclick=()=>{
+  document.documentElement.dataset.theme=button.dataset.mode==='light'?'light':'dark';
+  document.documentElement.toggleAttribute('data-mix',button.dataset.mode==='mix');
+};
+const quiz=document.querySelector('#quiz-toggle');
+quiz.onclick=()=>{
+  const active=document.querySelector('.quiz-progress');
+  if(active){active.remove();quiz.textContent='Simulate active quiz';return;}
+  const progress=document.createElement('span');
+  progress.className='quiz-progress';
+  progress.textContent=' Quiz in progress (simulation)';
+  quiz.after(progress);
+  quiz.textContent='End quiz simulation';
+};
+</script>
+<script src="./widget.js" defer></script>
+</html>
