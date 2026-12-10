@@ -103,40 +103,67 @@ export class ResearchCatalog {
       return Response.json({...baseline, ...(lastFailure && {lastFailure})});
     }
     if (request.method!=='POST') return new Response(null,{status:405});
-    const last=await this.storage.get('lastAttempt');
-    if (last && Date.now()-last<60_000) return new Response(null,{status:409});
-    await this.storage.put('lastAttempt',Date.now());
+    const source=CATALOG_SOURCES.find(([name])=>name===request.headers.get('X-Catalog-Source'));
+    if (!source || !request.body) return new Response(null,{status:400});
 
-    const failures=[];
-    for (const [name,url,accept] of [
-      ['CISA GitHub mirror',CATALOG],
-      ['CISA primary feed',CATALOG_PRIMARY],
-      ['CISA GitHub Contents API',CATALOG_API,'application/vnd.github.raw+json']
-    ]) {
-      try {
-        const next=validateCatalog(await fetchJson(url,4_000_000,accept));
-        if (!next || next.released<baseline.released ||
-            Object.keys(baseline.entries).some(id=>next.entries[id]!==baseline.entries[id])) {
-          failures.push(name+': catalog validation');
-          continue;
-        }
-        const scheduledAt=new Date().toISOString();
-        await this.storage.put('catalog',{...next,checkedAt:scheduledAt,scheduledAt,source:name});
-        await this.storage.put('refreshFailure',null);
-        return new Response(null,{status:204});
-      } catch (error) {
-        failures.push(name+': '+(error instanceof ResearchError ? error.message : 'storage or validation'));
-      }
+    let next;
+    try {
+      next=validateCatalog(await readJson(request,4_000_000));
+    } catch (error) {
+      return Response.json({issue:error instanceof ResearchError ? error.message : 'failed reading catalog'},{status:422});
     }
-    const issue=failures.join(' | ');
-    await this.storage.put('refreshFailure',{at:new Date().toISOString(),issue});
-    return Response.json({issue},{status:422});
+    const scheduledAt=new Date().toISOString();
+    return this.storage.transaction(async transaction=>{
+      const current=await transaction.get('catalog')??baseline;
+      if (!next || next.released<current.released ||
+          Object.keys(current.entries).some(id=>next.entries[id]!==current.entries[id])) {
+        return Response.json({issue:'catalog validation'},{status:422});
+      }
+      await transaction.put('catalog',{...next,checkedAt:scheduledAt,scheduledAt,source:source[0]});
+      await transaction.put('refreshFailure',null);
+      return new Response(null,{status:204});
+    });
   }
 }
 
+const CATALOG_SOURCES=[
+  ['CISA GitHub mirror',CATALOG,'application/json'],
+  ['CISA primary feed',CATALOG_PRIMARY,'application/json'],
+  ['CISA GitHub Contents API',CATALOG_API,'application/vnd.github.raw+json']
+];
+
 function catalog(env) { return env.RESEARCH.get(env.RESEARCH.idFromName('official-kev')); }
+
 export async function refreshCatalog(env) {
-  return catalog(env).fetch('https://internal.invalid/catalog',{method:'POST'});
+  const failures=[];
+  for (const [name,url,accept] of CATALOG_SOURCES) {
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),8000);
+    let phase='upstream fetch';
+    try {
+      const response=await fetch(url,{
+        redirect:'error',signal:controller.signal,
+        headers:{Accept:accept,'User-Agent':'CyberGuru-Official-Research/1.0'}
+      });
+      if (!response.ok || !response.body) {
+        failures.push(name+': HTTP '+response.status);
+        continue;
+      }
+      phase='Durable Object validation or write';
+      const result=await catalog(env).fetch('https://internal.invalid/catalog',{
+        method:'POST',headers:{'X-Catalog-Source':name},body:response.body
+      });
+      if (result.ok) return result;
+      const detail=await result.json().catch(()=>null);
+      failures.push(name+': '+(detail?.issue??result.status));
+    } catch (error) {
+      console.error('catalog source exception',name,phase,error instanceof Error ? error.name : typeof error,
+        error instanceof Error ? error.message : String(error),
+        error instanceof Error && error.cause ? String(error.cause) : '');
+      failures.push(name+': '+phase+(controller.signal.aborted?' timeout':' exception'));
+    } finally { clearTimeout(timer); }
+  }
+  return Response.json({issue:failures.join(' | ')},{status:422});
 }
 
 export function detectLanguage(question) {
@@ -180,7 +207,7 @@ export async function research(question,language,env) {
     Date.now()-Date.parse(availableCatalog.released)<14*DAY;
   if (availableCatalog) sources.push({name:'CISA KEV · '+availableCatalog.released,url:CISA});
   const provenance=(availableCatalog?.scheduledAt ? say('Last scheduled validation: ','पिछली निर्धारित जाँच: ','Pichla scheduled check: ')+availableCatalog.scheduledAt+(availableCatalog.source?' · '+availableCatalog.source:'')+'\n' : '') + (availableCatalog ? say(
-    'CISA catalog snapshot: '+availableCatalog.released+' (last validated '+availableCatalog.checkedAt+').'+(fresh?'':' The availableCatalog may be stale.'),
+    'CISA catalog snapshot: '+availableCatalog.released+' (last validated '+availableCatalog.checkedAt+').'+(fresh?'':' The snapshot may be stale.'),
     'CISA कैटलॉग: '+availableCatalog.released+' (जाँच '+availableCatalog.checkedAt.slice(0,10)+')।'+(fresh?'':' जानकारी पुरानी हो सकती है।'),
     'CISA catalog: '+availableCatalog.released+' (check '+availableCatalog.checkedAt.slice(0,10)+').'+(fresh?'':' Snapshot purana ho sakta hai.')
   ) : say('CISA catalog retrieval is unavailable.','CISA कैटलॉग उपलब्ध नहीं है।','CISA catalog abhi available nahi hai.'));

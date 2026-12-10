@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {research, ResearchCatalog, validateCatalog} from './research.mjs';
+import {research, ResearchCatalog, validateCatalog, refreshCatalog} from './research.mjs';
 
 const now = new Date().toISOString().slice(0,10);
 const id = 'CVE-2021-44228';
@@ -42,25 +42,27 @@ test('preserve last catalog when a feed drops historic entries',async t=>{
   const previous={...validateCatalog(feed),checkedAt:now};
   const memory=new Map([['catalog',previous]]);
   const storage={get:async key=>memory.get(key),put:async (key,value)=>memory.set(key,value)};
+  storage.transaction=fn=>fn(storage);
   const object=new ResearchCatalog({storage});
   const {vulnerabilities}=feed;
   t.mock.method(globalThis,'fetch',async()=>Response.json({...feed,vulnerabilities:[
     ...vulnerabilities.slice(1),{cveID:'CVE-2024-7777',dateAdded:now}
   ]}));
-  const result=await object.fetch(new Request('https://internal.invalid/catalog',{method:'POST'}));
+  const result=await refreshCatalog(bind(object));
   assert.equal(result.status,422);
   assert.equal(memory.get('catalog'),previous);
 });
 test('scheduled refresh falls back to official CISA and records successful validation',async t=>{
   const memory=new Map([['catalog',{...validateCatalog(feed),checkedAt:now}]]);
   const storage={get:async key=>memory.get(key),put:async (key,value)=>memory.set(key,value)};
+  storage.transaction=fn=>fn(storage);
   const urls=[];
   t.mock.method(globalThis,'fetch',async url=>{
     urls.push(url);
     return urls.length===1 ? new Response(null,{status:503}) : Response.json(feed);
   });
   const object=new ResearchCatalog({storage});
-  const response=await object.fetch(new Request('https://internal.invalid/catalog',{method:'POST'}));
+  const response=await refreshCatalog(bind(object));
   assert.equal(response.status,204);
   assert.match(urls[1],/^https:\/\/www\.cisa\.gov\//);
   assert.ok(memory.get('catalog').scheduledAt);
@@ -68,6 +70,7 @@ test('scheduled refresh falls back to official CISA and records successful valid
 test('refresh skips a rollback and accepts a validated GitHub Contents response',async t=>{
   const storageData=new Map([['catalog',{...validateCatalog(feed),checkedAt:now}]]);
   const storage={get:async key=>storageData.get(key),put:async (key,value)=>storageData.set(key,value)};
+  storage.transaction=fn=>fn(storage);
   t.mock.method(globalThis,'fetch',async (url,options)=>{
     if (url.includes('raw.githubusercontent.com')) return Response.json({...feed,dateReleased:'2020-01-01'});
     if (url.includes('www.cisa.gov')) return new Response(null,{status:403});
@@ -76,8 +79,14 @@ test('refresh skips a rollback and accepts a validated GitHub Contents response'
     return Response.json(feed);
   });
   const object=new ResearchCatalog({storage});
-  assert.equal((await object.fetch(new Request('https://internal.invalid/catalog',{method:'POST'}))).status,204);
+  assert.equal((await refreshCatalog(bind(object))).status,204);
   assert.equal(storageData.get('catalog').source,'CISA GitHub Contents API');
   assert.equal(storageData.get('catalog').entries[id],'2021-12-10');
   assert.ok(storageData.get('catalog').scheduledAt);
 });
+
+function bind(object) {
+  return { RESEARCH: {idFromName:String, get:()=>({
+    fetch:(url, options)=>object.fetch(new Request(url,{...options,duplex:'half'}))
+  })} };
+}
