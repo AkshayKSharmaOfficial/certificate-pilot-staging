@@ -28,8 +28,8 @@ const name='national-achievers-award-2027-nomination.webp';
    const caption=await card.locator('.g-cap').innerText();
    for(const chunk of ['National Achiever’s Award 2027 – Nomination','नामांकन','17 January 2027','17 जनवरी 2027','Radisson Blu, Dwarka, New Delhi','Arbaaz Khan','Excellence in Cybersecurity Education, Awareness & Digital Safety'])assert(caption.includes(chunk),chunk);
    for(const theme of ['Dark','Mix','Light']){
-    await page.locator('#theme-switch').getByRole('button',{name:theme,exact:true}).click();
-    assert.equal(await page.locator('#theme-switch').getByRole('button',{name:theme,exact:true}).getAttribute('aria-pressed'),'true');
+    await page.locator('#theme-switch [data-theme-set="'+theme.toLowerCase()+'"]').click();
+    assert.equal(await page.locator('#theme-switch [data-theme-set="'+theme.toLowerCase()+'"]').getAttribute('aria-pressed'),'true');
     const dimensions=await photo.evaluate(async img=>{await img.decode();const r=img.getBoundingClientRect();return [img.naturalWidth,img.naturalHeight,r.width,r.height,r.left,r.right,innerWidth];});
     const [nw,nh,w,h,left,right,vw]=dimensions;
     assert(nw===1536&&nh===1536&&Math.abs(w-h)<1&&left>=0&&right<=vw,JSON.stringify(dimensions));
