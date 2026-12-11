@@ -1,0 +1,16 @@
+name: Verify live Gallery nomination poster
+on:
+  push:
+    branches: [gallery-nomination-verification]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: npm install --no-save playwright && npx playwright install chromium --with-deps
+      - run: node gallery-nomination-verification.cjs
